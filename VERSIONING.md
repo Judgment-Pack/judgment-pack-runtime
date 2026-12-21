@@ -61,7 +61,7 @@ a `stage` is refused at load, and runtime discovery carries no `stage`.
 
 Document support and evaluator support are reported separately. The additive
 `evaluatorCapabilities` entries name exact Core contracts; `supportedProfiles` on
-the `0.3.0` and `0.5.0` entries list only `base` and make no profile promise for other formats.
+the `0.3.0`, `0.5.0` and `0.6.0` entries list only `base` and make no profile promise for other formats.
 Legacy authoring defaults remain `0.2.0-draft`; explicit standalone `spec_version`
 selects the new contract, while pack-aware operations use the exact associated pack.
 Matrix carrier versions `1`–`3` are unchanged: the explicit contract selects the
@@ -75,7 +75,7 @@ This source provenance does not by itself establish a conformance claim; see
 [CONFORMANCE.md](CONFORMANCE.md).
 
 `jpack packs validate` and `sdk.Pack.CheckVocabulary` apply the Spec's annotation vocabulary
-`1.0.0` (`spec/annotation-vocabulary.md`, ADR-0088) to Core `0.5.0` packs, with its levels written in
+`1.0.0` (`spec/annotation-vocabulary.md`, ADR-0088) to Core `0.5.0` packs alone (a Core `0.6.0` pack is reported not checked, ADR-0104), with its levels written in
 the code and its rows pinned to Spec release `v0.5.2`; each report states the vocabulary version it
 applied. Applying another vocabulary version takes a new CLI release. The vocabulary is not Core:
 `spec validate` does not apply it, and it adds no supported specification version.
