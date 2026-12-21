@@ -187,6 +187,7 @@ func TestEvaluatorCapabilitiesAreExactAndProfileScoped(t *testing.T) {
 		{SpecVersion: "0.2.0-draft"},
 		{SpecVersion: "0.3.0", SupportedProfiles: []string{"base"}},
 		{SpecVersion: "0.5.0", SupportedProfiles: []string{"base"}},
+		{SpecVersion: "0.6.0", SupportedProfiles: []string{"base"}},
 	}
 	if !reflect.DeepEqual(actual.EvaluatorCapabilities, want) {
 		t.Fatalf("capabilities: %+v", actual.EvaluatorCapabilities)
@@ -200,7 +201,7 @@ func TestExamplesReportApplicableEvaluatorContract(t *testing.T) {
 			t.Fatal(err)
 		}
 		want := result.EvaluatorSpecVersion
-		if version == artifacts.CoreVersion || version == artifacts.Core050Version {
+		if version == artifacts.CoreVersion || version == artifacts.Core050Version || version == artifacts.Core060Version {
 			want = version
 		}
 		catalog, err := Examples(set, "spec examples")

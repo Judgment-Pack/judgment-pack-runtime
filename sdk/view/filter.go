@@ -229,7 +229,7 @@ func filter(view PackView, criteria []Criterion) (FilteredView, error) {
 		}
 	}
 	if !result.HasCore050Rules(view.Identity.SpecVersion) {
-		return FilteredView{}, fmt.Errorf("%w: it is %s, and only Core %s defines annotations", ErrFilterSelector, strconv.QuoteToASCII(view.Identity.SpecVersion), result.Core050SpecVersion)
+		return FilteredView{}, fmt.Errorf("%w: it is %s, and only Core %s and %s define annotations", ErrFilterSelector, strconv.QuoteToASCII(view.Identity.SpecVersion), result.Core050SpecVersion, result.Core060SpecVersion)
 	}
 	matchesAll := func(annotations []Annotation) bool {
 		for _, criterion := range ordered {

@@ -12,6 +12,7 @@ func TestACorpusRunIsLabeledEvidenceOnlyUnderTheClaimsVersion(t *testing.T) {
 		"0.2.0-draft": "corpus results, the required evidence for the claim in CONFORMANCE.md",
 		"0.3.0":       "corpus results under a specVersion outside the version scope of the claim in CONFORMANCE.md",
 		"0.5.0":       "corpus results under a specVersion outside the version scope of the claim in CONFORMANCE.md",
+		"0.6.0":       "corpus results under a specVersion outside the version scope of the claim in CONFORMANCE.md",
 	} {
 		run, failure := engine.RunCorpus(version, "experimental evaluate-corpus")
 		if failure != nil {

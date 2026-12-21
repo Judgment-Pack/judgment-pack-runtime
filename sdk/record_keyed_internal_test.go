@@ -481,7 +481,7 @@ func TestReadAdmitsEveryRecordOfTheBundledCorpora(t *testing.T) {
 	}
 	mac := bytes.Repeat([]byte{0x33}, 32)
 	read, seen := 0, map[string]bool{}
-	for _, version := range []string{"0.2.0-draft", "0.3.0", "0.5.0"} {
+	for _, version := range []string{"0.2.0-draft", "0.3.0", "0.5.0", "0.6.0"} {
 		directory := filepath.Join("..", "internal", "artifacts", "jps", version, "evaluation")
 		data, err := os.ReadFile(filepath.Join(directory, "manifest.json"))
 		if err != nil {
