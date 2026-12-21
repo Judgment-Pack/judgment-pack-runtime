@@ -15,8 +15,10 @@ func TestHumanSummaryLineNamesTheSuite(t *testing.T) {
 		line string
 	}{
 		{[]string{"spec", "test-conformance", "--spec-version", "0.5.0"}, "JPS 0.5.0 · suite 0.5.0 · immutable-git-ref\n"},
+		{[]string{"spec", "test-conformance", "--spec-version", "0.6.0"}, "JPS 0.6.0 · suite 0.6.0 · immutable-git-ref\n"},
 		{[]string{"spec", "test-conformance", "--spec-version", "0.3.0"}, "JPS 0.3.0 · suite 0.3.0 · immutable-git-ref\n"},
 		{[]string{"experimental", "evaluate-corpus", "--spec-version", "0.5.0"}, "JPS 0.5.0 · corpus 0.5.0 (draft, seed) · immutable-git-ref\n"},
+		{[]string{"experimental", "evaluate-corpus", "--spec-version", "0.6.0"}, "JPS 0.6.0 · corpus 0.6.0 (draft, seed) · immutable-git-ref\n"},
 		{[]string{"experimental", "evaluate-corpus", "--spec-version", "0.3.0"}, "JPS 0.3.0 · corpus 0.3.0 (draft, seed) · immutable-git-ref\n"},
 	} {
 		t.Run(strings.Join(tc.args, " "), func(t *testing.T) {
@@ -38,7 +40,7 @@ func TestHumanSummaryLineNamesTheSuite(t *testing.T) {
 // the run's specVersion is outside the version scope of the claim in
 // CONFORMANCE.md, and does not call its results evidence for that claim.
 func TestHumanCorpusReportOutsideTheClaimsVersionScope(t *testing.T) {
-	for _, version := range []string{"0.3.0", "0.5.0"} {
+	for _, version := range []string{"0.3.0", "0.5.0", "0.6.0"} {
 		code, stdout, stderr := runTest(t, []string{"experimental", "evaluate-corpus", "--spec-version", version}, "")
 		if code != result.ExitSuccess || stderr != "" {
 			t.Fatalf("%s: exit=%d stderr=%q", version, code, stderr)

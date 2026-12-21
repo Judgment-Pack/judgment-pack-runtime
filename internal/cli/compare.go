@@ -38,7 +38,7 @@ func (a *App) compareCommand() *cobra.Command {
 			"--structural adds the structural comparison packs diff writes (ADR-0086), member by member and annotations included, beside the behavioural one: in the payload's structural member, a string holding the exact bytes of its canonical JSON, and after the human report; without it the output is unchanged. With --structural both packs must load, and a pack the loader refuses makes the whole run refused, with the loader's code. " +
 			"The command opens no project, so it appends no audit record and consults no reviewed set, and its payload carries \"rehearsal\": true (ADR-0028). " +
 			"It exits 0 whenever the comparison ran, however many inputs differ; a run whose differences would pass 16 MiB of compact JSON is refused rather than truncated, and the rendered report is bounded by that and proportional to it. " +
-			"Both packs must select one exact Core contract, 0.2.0-draft, 0.3.0 base or 0.5.0 base; a mixed-contract comparison is refused. Ordered routes and duplicate destinations participate in canonical comparison. " +
+			"Both packs must select one exact Core contract, 0.2.0-draft, 0.3.0 base, 0.5.0 base or 0.6.0 base; a mixed-contract comparison is refused. Ordered routes and duplicate destinations participate in canonical comparison. " +
 			"The draft-RFC opt-ins of experimental evaluate are not offered here. " +
 			"This runtime's conformance claim is stated, in full and only, in CONFORMANCE.md; this text states no claim.",
 		Args: cobra.ArbitraryArgs,

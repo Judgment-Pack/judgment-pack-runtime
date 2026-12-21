@@ -98,7 +98,7 @@ func TestPacksSignAndVerifySignatureOnEverySpecVersion(t *testing.T) {
 	skipWhereKeysCannotSign(t)
 	seed, publicKey := generatedKey(t)
 	public := strings.TrimSpace(readFile(t, publicKey))
-	for _, version := range []string{"0.1.0-draft", "0.2.0-draft", "0.3.0", "0.5.0"} {
+	for _, version := range []string{"0.1.0-draft", "0.2.0-draft", "0.3.0", "0.5.0", "0.6.0"} {
 		t.Run(version, func(t *testing.T) {
 			pack, data := specPack(t, version)
 			code, stdout, stderr := runTest(t, []string{"packs", "sign", pack, "--key", seed, "--public-key", publicKey}, "")
@@ -121,7 +121,7 @@ func TestPacksSignAndVerifySignatureOnEverySpecVersion(t *testing.T) {
 // the expected key, and the pack is then validated and reported.
 func TestPacksVerifySignatureOnEverySpecVersion(t *testing.T) {
 	key := newTestPackKey(t, 1)
-	for _, version := range []string{"0.1.0-draft", "0.2.0-draft", "0.3.0", "0.5.0"} {
+	for _, version := range []string{"0.1.0-draft", "0.2.0-draft", "0.3.0", "0.5.0", "0.6.0"} {
 		t.Run(version, func(t *testing.T) {
 			_, data := specPack(t, version)
 			pack := placeSigned(t, data, key.sign(data))

@@ -358,7 +358,7 @@ func Analyze(engine *evaluation.Engine, packBytes, domainBytes []byte, options O
 	// 0027 requires. A later Core version is refused until it is read against
 	// this analyzer (ADR-0089).
 	contract, failure := evaluation.SelectContract(packBytes)
-	if failure != nil || contract.Version() != "0.3.0" && contract.Version() != "0.5.0" {
+	if failure != nil || contract.Version() != "0.3.0" && contract.Version() != "0.5.0" && contract.Version() != "0.6.0" {
 		return nil, Refuse("pack-unsupported")
 	}
 	version := contract.Version()
