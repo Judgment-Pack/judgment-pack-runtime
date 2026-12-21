@@ -16,8 +16,13 @@ it names are required evidence for such a claim and are not exhaustive evidence 
 
 The runtime **validates documents**. It does not fetch a source, authorize an action, or establish
 truth, organizational authority, safety, or operational fitness. It bundles `0.1.0-draft`,
-`0.2.0-draft`, Core `0.3.0` and Core `0.5.0`, and validates a document against its exact
-declaration. Core `0.5.0` (RFC 0031: annotations and value sets) is imported from the published Spec
+`0.2.0-draft`, Core `0.3.0`, Core `0.5.0` and Core `0.6.0`, and validates a document against its exact
+declaration. Core `0.6.0` carries `0.5.0`'s rules unchanged (its release moves the selector because the
+companion texts changed): it is imported from the published Spec tag `v0.6.0`, commit
+`5c2367280813763a8ca7731c57b3ca8b23b6f7d7`, is read with the `base` profile only, and is read wherever
+`0.5.0` is read and refused where `0.5.0` is refused; the annotation vocabulary `1.0.0` is applied to
+`0.5.0` alone, so `packs validate` reports a `0.6.0` pack not checked for it; no claim covers it
+([ADR-0104](docs/adr/0104-admit-core-0-6-0.md)). Core `0.5.0` (RFC 0031: annotations and value sets) is imported from the published Spec
 tag `v0.5.0`, commit `171d4c21d4b13e03ee20e1adb6fc5cc6b182cfae`, and is read with the `base` profile
 only; no claim covers it ([ADR-0077](docs/adr/0077-admit-core-0-5-0-and-retire-the-staged-selector.md)).
 The staged draft selector `0.4.0-draft`, which an earlier runtime admitted experimentally, was
@@ -26,7 +31,7 @@ as an unsupported version, with a note that it moves by changing its `specVersio
 Core `0.3.0` resources are imported from the published Spec tag `v0.3.0`, commit
 `27cb29bf13e4a2d58d69fe19c7ebfeb762b014fc`. Core `0.3.0` support is base-only. Runtime discovery reports
 `evaluatorCapabilities` separately from document `supportedSpecVersions`, with
-`supportedProfiles: ["base"]` scoped to the Core `0.3.0` and `0.5.0` evaluator entries. This says
+`supportedProfiles: ["base"]` scoped to the Core `0.3.0`, `0.5.0` and `0.6.0` evaluator entries. This says
 nothing about Policy or Dialect profile support.
 
 For the version covered by the claim in [CONFORMANCE.md](CONFORMANCE.md), one shared
@@ -45,17 +50,17 @@ error classes and their fixed precedence, and the §10 limits — per
 [ADR-0011](docs/adr/0011-first-evaluator-conformance-claim.md).
 
 Pack-aware operations select the evaluator contract from the exact pack's
-`specVersion`: `0.2.0-draft`, `0.3.0` or `0.5.0`, whose packs are evaluated as their evaluation
+`specVersion`: `0.2.0-draft`, `0.3.0`, `0.5.0` or `0.6.0`, whose packs are evaluated as their evaluation
 form (Core §8.5: annotations removed, value-set references expanded). Every graph command that
 reads node packs (`experimental graph validate`, `explain`, `test` and `evaluate`, and the MCP
-`experimental_test_graphs` tool) and the policy check refuse a `0.5.0` pack with
+`experimental_test_graphs` tool) and the policy check refuse a `0.5.0` or `0.6.0` pack with
 `JPS-SURFACE-SPEC-VERSION-UNSUPPORTED`, a graph whole, because their companions are written
 against `0.3.0`; the message names what reads such a pack meanwhile, and CONFORMANCE.md states
 what each waits for. Pack-design analysis reads a `0.5.0` pack as its evaluation form, as evaluation
 does ([ADR-0089](docs/adr/0089-analyze-core-0-5-0-packs-as-their-evaluation-form.md)). The dialect check reads a
 `0.5.0` pack's fact and evidence inventory, value sets included ([ADR-0082](docs/adr/0082-let-the-dialect-check-read-core-0-5-0-packs.md)).
 Internal legacy entry points and standalone authoring tools retain their `0.2.0-draft` default;
-standalone tools accept explicit `spec_version: "0.3.0"` or `"0.5.0"`. Selection never infers a version from a `routes` member.
+standalone tools accept explicit `spec_version: "0.3.0"`, `"0.5.0"` or `"0.6.0"`. Selection never infers a version from a `routes` member.
 See [ADR-0063](docs/adr/0063-explicit-core-030-contracts.md) for the compatibility decisions.
 
 **This runtime's conformance claim is stated, in full and only, in
@@ -1137,10 +1142,11 @@ Each lock records the source repository, exact commit/ref and source state, plus
 metadata for every imported file — 50 for `0.1.0-draft`, and 56 for `0.2.0-draft`, whose bundle adds
 the evaluation corpus of §3.4.1 (its manifest, that manifest's schema, and the four pack fixtures its
 rows name). The release gate checks every bundle: a development snapshot remains visibly labelled
-`unreleased-local-snapshot` and cannot pass it. The Core `0.3.0` and `0.5.0` locks,
-[`internal/artifacts/jps/0.3.0/lock.json`](internal/artifacts/jps/0.3.0/lock.json) and
-[`internal/artifacts/jps/0.5.0/lock.json`](internal/artifacts/jps/0.5.0/lock.json), record the
-published tags `v0.3.0` and `v0.5.0`. A bundle whose lock states a `stage` (one a staged import
+`unreleased-local-snapshot` and cannot pass it. The Core `0.3.0`, `0.5.0` and `0.6.0` locks,
+[`internal/artifacts/jps/0.3.0/lock.json`](internal/artifacts/jps/0.3.0/lock.json),
+[`internal/artifacts/jps/0.5.0/lock.json`](internal/artifacts/jps/0.5.0/lock.json) and
+[`internal/artifacts/jps/0.6.0/lock.json`](internal/artifacts/jps/0.6.0/lock.json), record the
+published tags `v0.3.0`, `v0.5.0` and `v0.6.0`. A bundle whose lock states a `stage` (one a staged import
 wrote) is refused when the runtime loads it: this runtime embeds released versions only
 ([docs/releasing.md](docs/releasing.md#refresh-a-staged-draft-selector-experimental)).
 

@@ -111,8 +111,8 @@ func TestExampleReturnsBytesAndRejectsUnknownNames(t *testing.T) {
 // locks. Only versions with an indexed evaluation corpus expose that corpus.
 func TestEveryBundledVersionLoads(t *testing.T) {
 	versions := SupportedVersions()
-	if !slices.Equal(versions, []string{"0.1.0-draft", "0.2.0-draft", "0.3.0", "0.5.0"}) {
-		t.Fatalf("SupportedVersions = %v, want 0.1.0-draft, 0.2.0-draft, 0.3.0 and 0.5.0", versions)
+	if !slices.Equal(versions, []string{"0.1.0-draft", "0.2.0-draft", "0.3.0", "0.5.0", "0.6.0"}) {
+		t.Fatalf("SupportedVersions = %v, want 0.1.0-draft, 0.2.0-draft, 0.3.0, 0.5.0 and 0.6.0", versions)
 	}
 	for _, version := range versions {
 		set, err := Load(version)

@@ -158,7 +158,7 @@ func TestPackAdviceCore050RefusalsNameCoreDiagnostic(t *testing.T) {
     "org.judgmentpack.annotations"`, " Evaluation refuses this Core 0.5.0 pack: unsupported-required-extension (JPS-CAPABILITY-REQUIRED-EXTENSION); spec validate reports why."},
 		// Profile negotiation refuses before Core conformance, with no class.
 		{"extended profile", `"specVersion": "0.5.0",`, `"specVersion": "0.5.0", "profile": "extended",`, ""},
-		{"later Core", `"specVersion": "0.5.0",`, `"specVersion": "0.6.0",`, ""},
+		{"later Core", `"specVersion": "0.5.0",`, `"specVersion": "0.6.1",`, ""},
 		{"earlier Core", `"specVersion": "0.5.0",`, `"specVersion": "0.4.0",`, ""},
 	} {
 		if !strings.Contains(string(p050), row.from) {

@@ -2,6 +2,20 @@
 
 All notable changes to tagged releases are documented here.
 
+## Unreleased
+
+- **Core 0.6.0 is read** (ADR-0104; runtime issue 495). `jpack` admits a pack declaring
+  `specVersion` `0.6.0`, vendored from the Spec tag `v0.6.0`, under the `base` profile. Core `0.6.0`'s
+  rules are `0.5.0`'s (release note of `v0.6.0`), so validation, `spec test-conformance`, evaluation,
+  `evaluate-corpus`, `compare`, `packs test`, pack-design and fact advice, `registry check-pack`, the
+  dialect check, the pack view and the MCP tools read it as they read `0.5.0`, and the graph commands
+  and the policy check refuse it as they refuse `0.5.0`. A pack of `0.5.0`, `0.3.0`,
+  `0.2.0-draft` or `0.1.0-draft` gets what it got, byte for byte. The annotation vocabulary `1.0.0` is
+  applied to `0.5.0` alone, so `packs validate` reports a `0.6.0` pack not checked for it. A selector
+  that is not an exact bundled version (`0.6.1`, `0.7.0`) is refused as before. Runtime discovery lists
+  `0.6.0` among `supportedSpecVersions` and `evaluatorCapabilities`. The conformance claim in
+  CONFORMANCE.md is unchanged.
+
 ## 0.53.0 - 2026-11-18
 
 - **The registry 1.1.0 reading joins the registry line** (VERSIONING.md, "The registry 1.1.0
