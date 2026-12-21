@@ -866,7 +866,7 @@ func (a *App) packsTestCommand() *cobra.Command {
 			"meet any level. With --require-boundaries, a pack whose matrix ran fails the run when a derived boundary " +
 			"probe is witnessed by no row. A pack that fails either is reported mismatch, its entry names the " +
 			"requirement in unmetRequirements and its detail says why, and the payload carries minCoverage and " +
-			"requireBoundaries as asked (ADR-0080). Neither option touches a pack with no matrix. Each pack selects its exact Core 0.2.0-draft, 0.3.0 base or 0.5.0 base contract; one run refuses mixed contracts. Core 0.3 routed assertions use complete handoff.routes, and expectedHandoffTarget is incompatible with routed packs. A Core 0.3 run refuses atomically if the retained exact expected and actual canonical disposition text exceeds 10 MiB. Exit " +
+			"requireBoundaries as asked (ADR-0080). Neither option touches a pack with no matrix. Each pack selects its exact Core 0.2.0-draft, 0.3.0 base, 0.5.0 base or 0.6.0 base contract; one run refuses mixed contracts. Core 0.3 routed assertions use complete handoff.routes, and expectedHandoffTarget is incompatible with routed packs. A Core 0.3 run refuses atomically if the retained exact expected and actual canonical disposition text exceeds 10 MiB. Exit " +
 			"0 when every row matched its expectation, 1 when any did not, 1 when no row ran, and 1 under " +
 			"--require-matrix when a selected pack declares no matrix, and 1 under --min-coverage or " +
 			"--require-boundaries when a pack does not meet it. " +
