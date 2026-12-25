@@ -2,7 +2,7 @@
 
 All notable changes to tagged releases are documented here.
 
-## Unreleased
+## 0.54.0 - 2026-12-25
 
 - **Core 0.6.0 is read** (ADR-0104; runtime issue 495). `jpack` admits a pack declaring
   `specVersion` `0.6.0`, vendored from the Spec tag `v0.6.0`, under the `base` profile. Core `0.6.0`'s
