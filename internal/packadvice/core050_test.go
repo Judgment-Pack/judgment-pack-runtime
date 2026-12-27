@@ -184,6 +184,22 @@ func TestPackAdviceCore050RefusalsNameCoreDiagnostic(t *testing.T) {
 	}
 }
 
+// A Core 0.6.0 pack's refusal names the version the pack declares: it is read
+// as a 0.5.0 pack is, but it is not a 0.5.0 pack, and the message says so.
+func TestPackAdviceCore060RefusalNamesItsVersion(t *testing.T) {
+	e := engine(t)
+	p, d := string(fixture(t, "pack-0.5.0.json")), fixture(t, "domain.json")
+	p = strings.Replace(p, `"specVersion": "0.5.0"`, `"specVersion": "0.6.0"`, 1)
+	p = strings.Replace(p, `"valueSet": "regions"`, `"valueSet": "missing"`, 1)
+	r, f := Analyze(e, []byte(p), d, DefaultOptions())
+	if r != nil || f == nil || f.Code != "pack-unsupported" {
+		t.Fatal(r, f)
+	}
+	if !strings.Contains(f.Message, "Evaluation refuses this Core 0.6.0 pack: ") || strings.Contains(f.Message, "0.5.0") {
+		t.Fatalf("a Core 0.6.0 pack's refusal must name 0.6.0 and not 0.5.0: %q", f.Message)
+	}
+}
+
 func TestPackAdviceFirstDiagnosticCodeKeepsOnlyACode(t *testing.T) {
 	for message, want := range map[string]string{
 		"x. First diagnostic: JPS-STRUCTURE-TYPE at /a: text": "JPS-STRUCTURE-TYPE",
