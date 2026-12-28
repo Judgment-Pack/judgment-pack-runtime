@@ -263,10 +263,10 @@ func checkDeclaredInventory(r Report, document *documentCheck, pack []byte, engi
 // readableVersions lists, by name, the Core versions the dialect check reads.
 // A version pack validation comes to admit later is refused here until it is
 // read against the inventory walk and named in this list (ADR-0082). Core
-// 0.5.0 is read: its annotations hold only strings, so they add no pointer,
+// 0.5.0 and 0.6.0 are read, 0.6.0 under 0.5.0's rules: their annotations hold only strings, so they add no pointer,
 // and a fact condition naming a value set keeps its op and path.
 func readableVersions() []string {
-	return []string{artifacts.DraftVersion, artifacts.EvaluatorDraftVersion, artifacts.CoreVersion, artifacts.Core050Version}
+	return []string{artifacts.DraftVersion, artifacts.EvaluatorDraftVersion, artifacts.CoreVersion, artifacts.Core050Version, artifacts.Core060Version}
 }
 
 // readsVersion reports whether the dialect check reads a pack declaring version.

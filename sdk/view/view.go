@@ -617,8 +617,9 @@ func (o *viewObject) done() {
 
 // The specVersions whose documents this view reads. Each is a version Load
 // admits; a document of another version is refused before any member is read.
-// Core 0.5.0 is read with Core 0.3.0's members (result.HasCore030Rules) and
-// its own value sets and annotations (result.HasCore050Rules).
+// Core 0.5.0 and Core 0.6.0 are read with Core 0.3.0's members
+// (result.HasCore030Rules) and their own value sets and annotations
+// (result.HasCore050Rules).
 const (
 	viewDraftVersion   = "0.2.0-draft"
 	viewCoreVersion    = "0.3.0"

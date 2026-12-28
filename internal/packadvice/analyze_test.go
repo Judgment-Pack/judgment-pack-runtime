@@ -324,11 +324,15 @@ func TestPackAdviceRefusals(t *testing.T) {
 		}
 	}
 	// A pack declaring Core 0.5.0 is analysed as its evaluation form, and the
-	// report names 0.5.0 (core050_test.go); a later version is refused.
+	// report names 0.5.0 (core050_test.go); a later version is refused, and 0.6.0, whose rules are 0.5.0's, is read.
 	if r, f := Analyze(e, []byte(strings.Replace(string(p), `"specVersion":"0.3.0"`, `"specVersion":"0.5.0"`, 1)), valid, DefaultOptions()); f != nil || r["targetSpecVersion"] != "0.5.0" {
 		t.Fatal("0.5.0 pack:", r, f)
 	}
-	if r, f := Analyze(e, []byte(strings.Replace(string(p), `"specVersion":"0.3.0"`, `"specVersion":"0.6.0"`, 1)), valid, DefaultOptions()); r != nil || f == nil || f.Code != "pack-unsupported" {
+	if r, f := Analyze(e, []byte(strings.Replace(string(p), `"specVersion":"0.3.0"`, `"specVersion":"0.6.1"`, 1)), valid, DefaultOptions()); r != nil || f == nil || f.Code != "pack-unsupported" {
+		t.Fatal("0.6.1 pack:", r, f)
+	}
+	// Core 0.6.0 carries 0.5.0's rules, so its pack is analysed as 0.5.0's is.
+	if r, f := Analyze(e, []byte(strings.Replace(string(p), `"specVersion":"0.3.0"`, `"specVersion":"0.6.0"`, 1)), valid, DefaultOptions()); f != nil || r["targetSpecVersion"] != "0.6.0" {
 		t.Fatal("0.6.0 pack:", r, f)
 	}
 	// An earlier contract the evaluator selects and admits is refused by name.

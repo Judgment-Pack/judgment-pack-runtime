@@ -23,7 +23,7 @@ import (
 // names none. EvaluatorDraftVersion is the newer bundled draft, whose Core adds
 // the evaluator conformance class (§3.4) and publishes the evaluation corpus
 // (§3.4.1); bundling it changes no default. It is also the exact version the claim
-// in CONFORMANCE.md is made against. CoreVersion and Core050Version are
+// in CONFORMANCE.md is made against. CoreVersion, Core050Version and Core060Version are
 // separately selected; bundling them changes no default and inherits no
 // evaluation or whole-surface conformance claim.
 const (
@@ -31,6 +31,7 @@ const (
 	EvaluatorDraftVersion = "0.2.0-draft"
 	CoreVersion           = "0.3.0"
 	Core050Version        = result.Core050SpecVersion
+	Core060Version        = result.Core060SpecVersion
 )
 
 // HasCore030Rules reports whether a specification version carries Core
@@ -40,8 +41,8 @@ const (
 // result.HasCore030Rules, stated once; this is its name for bundle readers.
 func HasCore030Rules(version string) bool { return result.HasCore030Rules(version) }
 
-// HasCore050Rules reports whether a version is Core 0.5.0, whose bundle
-// carries annotations and value sets: result.HasCore050Rules, stated once.
+// HasCore050Rules reports whether a version is Core 0.5.0 or 0.6.0, whose bundles
+// carry annotations and value sets: result.HasCore050Rules, stated once.
 func HasCore050Rules(version string) bool { return result.HasCore050Rules(version) }
 
 // evaluationManifestPath is the bundled evaluation corpus's index, relative to
@@ -97,7 +98,7 @@ func (e *UnsupportedVersionError) Error() string {
 }
 
 func SupportedVersions() []string {
-	return []string{DraftVersion, EvaluatorDraftVersion, CoreVersion, Core050Version}
+	return []string{DraftVersion, EvaluatorDraftVersion, CoreVersion, Core050Version, Core060Version}
 }
 
 // verifiedSets holds each supported version's bundle, decoded and verified

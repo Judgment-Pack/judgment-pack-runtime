@@ -61,7 +61,7 @@ a `stage` is refused at load, and runtime discovery carries no `stage`.
 
 Document support and evaluator support are reported separately. The additive
 `evaluatorCapabilities` entries name exact Core contracts; `supportedProfiles` on
-the `0.3.0` and `0.5.0` entries list only `base` and make no profile promise for other formats.
+the `0.3.0`, `0.5.0` and `0.6.0` entries list only `base` and make no profile promise for other formats.
 Legacy authoring defaults remain `0.2.0-draft`; explicit standalone `spec_version`
 selects the new contract, while pack-aware operations use the exact associated pack.
 Matrix carrier versions `1`–`3` are unchanged: the explicit contract selects the
@@ -75,7 +75,7 @@ This source provenance does not by itself establish a conformance claim; see
 [CONFORMANCE.md](CONFORMANCE.md).
 
 `jpack packs validate` and `sdk.Pack.CheckVocabulary` apply the Spec's annotation vocabulary
-`1.0.0` (`spec/annotation-vocabulary.md`, ADR-0088) to Core `0.5.0` packs, with its levels written in
+`1.0.0` (`spec/annotation-vocabulary.md`, ADR-0088) to Core `0.5.0` packs alone (a Core `0.6.0` pack is reported not checked, ADR-0104), with its levels written in
 the code and its rows pinned to Spec release `v0.5.2`; each report states the vocabulary version it
 applied. Applying another vocabulary version takes a new CLI release. The vocabulary is not Core:
 `spec validate` does not apply it, and it adds no supported specification version.
@@ -178,19 +178,20 @@ took it under that name and severity.
 
 The `terraform-file` reader (`internal/terraformfile`, ADR-0097) is reached through `jpack
 terraform facts`, RFC 0038 §6's batch tool. RFC 0038 calls the batch a product format of the
-reference runtime. Its lines are RFC 8785 canonical bytes with no selector of their own, and they
-are provisional with the reader: a change to their bytes for the same file is named in the release
-notes. The dialect companion's §4.5 (`spec/dialect.md`, proposed) makes `terraform-file` a
-proposed kind of dialect version 3, and the reader's refusal codes are its: `TF-SIZE`, `TF-JSON`,
-`TF-FORMAT`, `TF-DOCUMENT`, `TF-SENSITIVITY`, `TF-SELECT-BOUND`, `TF-NUMBER` and `TF-VALUE-LIMIT`.
-Its first accepted `format_version` table is the one this runtime names `proposed-1` (plan `1.0`,
-`1.1` and `1.2`; state `1.0`), and the table's release number is left open. §4.5 has each
-accepted `format_version` backed by vectors written by hand to the shape that version documents,
-with no Terraform run and no recorded output. No spec release carries §4.5 yet, so the codes,
-their fixed messages, the table and the batch lines are provisional, and `jpack terraform facts` is
-outside the registry line's 1.0 promise ([The registry line](#the-registry-line)). A later spec
-release carries §4.5 and names the table's release; if its codes or table differ, this runtime
-adopts them and says so in its release notes.
+reference runtime. Its lines are RFC 8785 canonical bytes with no selector of their own, so they
+are promised as their bytes. The reading is the terraform-file companion's (`spec/terraform-file.md`,
+reading `1.0.0`), released on the scoped tag `terraform-file-v1.0.0` and not yet stable. The
+dialect companion's §4.5 (`spec/dialect.md`, proposed) makes `terraform-file` a proposed kind of
+dialect version 3 and cites that reading. The reader's refusal codes are the companion's (§9):
+`TF-SIZE`, `TF-JSON`, `TF-FORMAT`, `TF-DOCUMENT`, `TF-SENSITIVITY`, `TF-SELECT-BOUND`, `TF-NUMBER`
+and `TF-VALUE-LIMIT`. Its first accepted `format_version` table (plan `1.0`, `1.1` and `1.2`; state
+`1.0`) has the release `1.0.0`, which the acquisition record carries as `formatTable` (§4, §7).
+The companion backs each accepted `format_version` with vectors written by hand to the shape that
+version documents, with no Terraform run and no recorded output, released with the text; this
+runtime's tests run them at the tag's commit (`internal/terraformfile/testdata`, by digest).
+v0.52.0 names the reading part of the line in its release notes, so from v0.52.0 the command, its
+batch lines, the codes and the table are promised as
+[The terraform-file reading](#the-terraform-file-reading) says.
 
 `jpack emit` (ADR-0098) follows the same rule. It reads and writes these formats:
 
@@ -334,6 +335,136 @@ The module is under the 1.0 promise, while `jpack` and the runtime module stay 0
 A change that breaks any of these is a new major version, under the path `.../startup/v2`. The
 wording of error messages is not promised.
 
+## The terraform-file reading
+
+The terraform-file reading (`internal/terraformfile`, ADR-0097) reads the JSON `terraform show
+-json` writes for a saved plan or for state, and is reached through `jpack terraform facts`. It
+follows the terraform-file companion's first release, `terraform-file-v1.0.0`
+(`spec/terraform-file.md`, reading `1.0.0`), which is published as released and not yet stable.
+The companion itself makes no stability promise before its first stable release (its §10). This
+promise is the runtime's, and it is to the companion release it names: what follows holds the
+reading as `terraform-file-v1.0.0` states it, whatever a later companion release says. It joins
+the registry line from the release that names it so in its release notes, and from then on, within
+major version 1 of the line, these are part of it:
+
+- the commands `jpack terraform` and `jpack terraform facts`, with the flags `--plan`, `--state`,
+  `--type`, `--mode`, `--address`, `--actions`, `--max` and `--max-bytes`, their forms and
+  defaults, and their exit codes: 0 when the batch was written, an empty one included; 2 when the
+  file was refused, or the run with `FACTS-ID-LIMIT` or `FACTS-DOCUMENT-LIMIT`; 3 for an unusable
+  command line; and 4 when the file could not be read or the batch written;
+- the reading of the companion's §§2 to 9 at that release: its steps and their order, the removal
+  of every value marked sensitive before anything is selected, selection, the acquired value, and
+  the eight refusal codes `TF-SIZE`, `TF-JSON`, `TF-FORMAT`, `TF-DOCUMENT`, `TF-SENSITIVITY`,
+  `TF-SELECT-BOUND`, `TF-NUMBER` and `TF-VALUE-LIMIT`, each an error;
+- the accepted `format_version` table, release `1.0.0`: plan `1.0`, `1.1` and `1.2`; state `1.0`;
+- the batch lines of the companion's §8, as their bytes: one RFC 8785 canonical line per selected
+  resource, `{"facts":{"resource":…,"terraform":{"document","formatVersion","sha256"}},"id":…}`,
+  in id order, each ending with one newline. The lines have no selector of their own, so a change
+  to their bytes for the same file and the same flags is a breaking change;
+- a refusal's diagnostic, as its bytes: one RFC 8785 canonical JSON object on standard error,
+  ending with one newline, with the members `bytes`, `code`, `message` and `sha256`, or, for a
+  standard input longer than `--max-bytes`, `code` and `message` only; and no line on standard
+  output. `message` is the code's fixed text, the same for every file, and holds nothing read from
+  the file. Its wording is part of the promised bytes; a consumer still branches on `code`;
+- the bounds: `--max-bytes` from 1 to 268435456 (default 67108864), `--max` from 1 to 10000
+  (default 1000), at most 64 types, an address pattern of at most 512 characters, nesting at most
+  128 deep, a number's normal form of at most 64 characters, the value bound `L` (the lesser of
+  268435456 bytes and sixteen times the file), a batch line's id of 1 to 256 bytes, and the
+  facts-document limit `registry facts` holds its documents to.
+
+Not part of it: the wording of other messages, such as the CLI's own diagnostics for exit 3 and 4;
+the Go package and its acquisition record, which no command writes; the kind in a dialect document,
+which waits on dialect version 3; Terraform's outputs, other tools that write the same JSON, and
+`format_version` values `0.x`; and memory use and time.
+
+**Later companion releases.** This runtime adopts a later companion release only in a release that
+names it in its release notes. A companion release that only adds a table row is adopted in a minor
+release, as the next paragraph says. One that changes a code, a bound, a step or rule of the
+reading, or the bytes of a batch line or a diagnostic for a file already read, is a breaking change
+here: this runtime adopts it only in major version 2 of the line, under new selectors, as the
+line's removals wait. The companion becoming stable, when a second, independently written reader
+agrees on every vector (its §12), changes nothing in this promise.
+
+**A new table row.** The companion adds an accepted `format_version` as a patch release of the
+table (its §4), and the table never shrinks. The companion's "patch" names the table's own release
+number, not this runtime's. This runtime adopts a new row in a minor release, since a row reads
+files that were refused before, which is an addition and not a fix. Its release notes name the
+table release it implements: a file of that version, which was `TF-FORMAT`, is then read, and a
+file of a version already accepted gives the same lines. No row is removed within major version 1.
+A version the table does not list stays `TF-FORMAT`, a newer minor of a listed major included.
+
+**An erratum release.** The companion may also bump the table's patch release with no new row, to
+correct its text or a vector. Such a release needs no runtime release when it changes nothing this
+runtime does: a later runtime release pins the vectors at it and names it in its release notes. One
+that changes what this runtime does for a file it reads, a code, a bound, or the bytes of a batch
+line or a diagnostic, is a breaking change here, as [Later companion
+releases](#the-terraform-file-reading) says: it waits for major version 2 of the line.
+
+The rules of [The registry line](#the-registry-line) apply to it: nothing is removed, no bound is
+tightened, and a new refusal code, or a refusal of a file that was read before, is a breaking
+change; its security and conformance fixes are the line's, a conformance fix citing the
+terraform-file companion's section.
+
+## The registry 1.1.0 reading
+
+The registry 1.1.0 reading (`internal/federation`) is format `1.1.0` of the registry companion:
+`spec/registry.md` together with `spec/registry-1.1.0.md`, two files of one companion, released on
+the scoped tag `registry-v1.1.0` and not yet stable. It assembles one registry from several
+sources, records which commit of each was read, holds a repository to bounds it may only tighten,
+pins a registry in a lock, and verifies the signatures that vouch for a lock and for each
+repository's part of it. Format `1.0.0` and every command that reads it are unchanged by it. This
+promise is the runtime's, to the companion release it names: what follows holds the reading as
+`registry-v1.1.0` states it, whatever a later companion release says. It joins the registry line
+from the release that names it so in its release notes, and from then on, within major version 1
+of the line, these are part of it:
+
+- the commands `jpack registry assemble`, `jpack registry check-index`, `jpack registry lock
+  write`, `jpack registry lock check`, `jpack registry lock coverage`, `jpack registry lock sign`,
+  `jpack registry source sign` and `jpack registry lock verify`, with their flags, their forms and
+  defaults, and their exit codes: 0 when the result is valid (for `lock verify`, when the lock is
+  accepted and recorded), 1 when it is not, 3 for an unusable command line, and 4 when an input
+  could not be read or an output written;
+- the formats they read and write, each under its exact selector, all `"1.1.0"`: the federation
+  manifest (`federationFormatVersion`), the bounds document (`boundsFormatVersion`), the assembled
+  index (`indexFormatVersion`), the lock (`lockFormatVersion`), the lock signature
+  (`lockSignatureVersion`), the source statement and the source signature
+  (`sourceSignatureVersion`), and the report (`reportFormatVersion` `"1.1.0"`). The assembled
+  registry is a format `1.0.0` registry, and a `1.0.0` reader validates and resolves it. A document
+  the runtime writes is RFC 8785 canonical bytes with one final line feed, so a change to its bytes
+  for the same inputs moves its selector;
+- the reading of the 1.1.0 text's §§2 to 12 at that release: its steps and their order, and the
+  53 codes of its §12, `FED-*` and `LOCK-*`, each an error, under their names and conditions;
+- the signing and verification rules: Ed25519 as RFC 8032 states it, an S of the group order or
+  more refused, every key held to the trust rule; the signed messages of the text's §10.3; the
+  signature documents counted in the order given, the lock signature first, and none beyond the
+  count read;
+- the serial record: one record per registry id in the directory `--record-dir` names, its form
+  (`{"digest","formatVersion":"1.0.0","registryId","serial"}`), the compare and set under a lock
+  file, a lock file left behind never removed by the runtime, and a first contact that needs
+  `--floor`;
+- the bounds of the 1.1.0 text and of
+  [`docs/registry-federation.md`](docs/registry-federation.md#bounds).
+
+Not part of it: the wording of messages and of the CLI's own diagnostics for exit 3 and 4; the
+location members beyond the text's §2.1; the readings
+[`docs/registry-federation.md`](docs/registry-federation.md#readings) lists where the text leaves a
+choice open and no row decides it, which a later companion release may settle; the Go package;
+on Windows, the record's permissions, which are not checked, and its directory, which is not
+synced; and memory use and time.
+
+**Later companion releases.** This runtime adopts a later companion release only in a release that
+names it in its release notes. One that adds under a new minor selector is adopted in a minor
+release. One that changes a code, a bound, a step or rule of the reading, or the bytes of a
+document the runtime writes for the same inputs, is a breaking change here: this runtime adopts it
+only in major version 2 of the line, under new selectors. The companion becoming stable, when a
+second, independently written reader agrees on every row of a class (its §15), changes nothing in
+this promise.
+
+The rules of [The registry line](#the-registry-line) apply to it: nothing is removed, no bound is
+tightened, and a new refusal code, or a refusal of an input that was accepted before, is a
+breaking change; its security and conformance fixes are the line's, a conformance fix citing the
+1.1.0 text's section.
+
 ## Release artifacts
 
 An immutable CLI release contains, at minimum:
@@ -380,7 +511,13 @@ The registry line is the registry companion's surface in this repository:
   `jpack-emit-go-facts` (`cmd/jpack-emit-*`), as far as the registry companion's §11.6 promises
   them: each one's manifest (its `emitter.json`), the kinds it reads and its options, not the bytes
   it writes;
-- the start-up module (see [The start-up module](#the-start-up-module)).
+- the start-up module (see [The start-up module](#the-start-up-module));
+- the terraform-file reading's command, `jpack terraform facts` (see
+  [The terraform-file reading](#the-terraform-file-reading)), from the release that names it so in
+  its release notes;
+- the registry 1.1.0 reading's commands, `jpack registry assemble`, `check-index`, `lock` and
+  `source` (see [The registry 1.1.0 reading](#the-registry-110-reading)), from the release that
+  names it so in its release notes.
 
 An emitter's own `x-` diagnostic codes are not part of it: they belong to that emitter, are
 neither provisional nor stable under this promise, follow the emitter's own version and release
@@ -391,10 +528,13 @@ first-version scope. `jpack-emit-go-facts`' refusal of open objects, `anyOf` and
 named members with a `*` member is first-version scope and may be lifted in 1.x. Lifting it accepts
 contracts it refused, and changes nothing it generates for a contract it accepts.
 
-`jpack terraform facts` and the `terraform-file` reader are not part of it. No spec release
-carries dialect §4.5 yet, so the command, its flags, its batch lines, the `TF-*` codes and the
-`proposed-1` table stay provisional, and a later release may change them, naming the change in its
-release notes. `FACTS-ID-LIMIT`, which the command also reports, is the registry companion's.
+`jpack terraform facts` is part of it as [The terraform-file reading](#the-terraform-file-reading)
+says, from the release that names it so in its release notes; before that release it is
+provisional, and a release may change it, naming the change in its release notes. The same
+holds for the registry 1.1.0 reading's commands, as
+[The registry 1.1.0 reading](#the-registry-110-reading) says.
+`FACTS-ID-LIMIT` and `FACTS-DOCUMENT-LIMIT`, which the command also reports, are the registry
+companion's.
 
 It is stable from the release that names it so in its release notes. That release first settles
 everything the sections above call provisional for the line: the codes are those of the released

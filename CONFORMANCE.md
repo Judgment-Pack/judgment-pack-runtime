@@ -223,6 +223,18 @@ claim. Historical prototype Policy compatibility remains explicitly scoped.
 This section makes no partial or qualified conformance claim. The recorded
 `0.2.0-draft` claim above remains as recorded.
 
+## Core 0.6.0 preparation evidence
+
+The implementation bundles the published Spec tag `v0.6.0`, commit
+`5c2367280813763a8ca7731c57b3ca8b23b6f7d7`, with per-file hashes and an immutable provenance lock
+(420 files). Core `0.6.0` carries `0.5.0`'s rules unchanged (release note of `v0.6.0`; Core §11), so
+the implemented reader/evaluator reads it as it reads `0.5.0`, `base` only, and a `0.5.0` pack whose
+selector alone changes keeps every verdict and disposition. Its two corpora (369 conformance cases and
+5 advisory cases; 103 evaluation rows) run as `0.5.0`'s do. The graph commands and the policy check
+refuse a `0.6.0` pack as they refuse a `0.5.0` one. The annotation vocabulary `1.0.0` is applied to
+`0.5.0` packs alone. The claim recorded above is not extended to `0.6.0`. See
+[ADR-0104](docs/adr/0104-admit-core-0-6-0.md).
+
 ## Core 0.5.0 preparation evidence
 
 The implementation bundles the published Spec tag `v0.5.0`, commit

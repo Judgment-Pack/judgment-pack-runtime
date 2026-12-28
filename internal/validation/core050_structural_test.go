@@ -124,7 +124,7 @@ func TestARetiredSelectorIsRefusedWithItsNote(t *testing.T) {
 	for version, message := range map[string]string{
 		"0.4.0-draft": unbundled + ` The staged draft selector 0.4.0-draft was never released: its text was released as Core 0.5.0, and a pack written to it moves up by changing its specVersion to "0.5.0" (Core §11).`,
 		"0.4.0":       unbundled + " No specVersion 0.4.0 exists: the staged draft selector 0.4.0-draft was released as Core 0.5.0 (Core §11).",
-		"0.6.0":       unbundled,
+		"0.6.1":       unbundled,
 	} {
 		pack := `{"specVersion": "` + version + `", "id": "https://example.com/packs/retired", "version": "1.0.0", "title": "Retired", "decision": {"intent": "Route", "question": "Route?"}, "outcomes": [{"id": "accept", "label": "Accept"}], "rules": [{"id": "a", "description": "A", "when": {"op": "literal", "value": true}, "outcome": "accept", "onUnknown": "ignore"}]}`
 		output, operational := engine.Validate([]byte(pack), Options{Limits: carrier.DefaultLimits()})

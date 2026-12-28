@@ -328,9 +328,11 @@ func TestSpecRowsThroughTheSDK(t *testing.T) {
 		}
 	}
 	// Every row but the four Core refuses, the extended-profile row and the
-	// two selector rows: this runtime bundles no 0.6.0, and Core 0.3.0
-	// reserves the annotations member the earlier row carries.
-	if admitted != 25 {
+	// earlier selector row, whose Core 0.3.0 reserves the annotations member.
+	// The later-selector row's pack declares 0.6.0, which this runtime now
+	// reads: Core admits it, and the vocabulary, which the Spec applies to
+	// Core 0.5.0 alone, reports it not checked for its specVersion.
+	if admitted != 26 {
 		t.Fatalf("Load admitted %d rows", admitted)
 	}
 }

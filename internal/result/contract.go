@@ -33,22 +33,34 @@ func (c EvaluatorContract) Version() string {
 // removes.
 const Core050SpecVersion = "0.5.0"
 
+// Core060SpecVersion is Core 0.6.0. Its rules are Core 0.5.0's: no carrier,
+// structural, semantic or evaluation rule differs, and a 0.5.0 pack whose
+// selector alone is changed keeps every verdict and disposition (Core §11,
+// release v0.6.0). Only the exact selector, which is the pack's identity, and
+// what the companion texts admit, differ.
+const Core060SpecVersion = "0.6.0"
+
 // HasCore030Rules reports whether a Core version applies Core 0.3.0's grammar,
 // profiles and evaluator rules: 0.3.0 itself, and 0.5.0, whose evaluation
-// form is a Core 0.3.0 pack. It is the one place that says 0.5.0 behaves as
-// 0.3.0; callers ask it rather than compare version strings.
+// form is a Core 0.3.0 pack, and 0.6.0, whose rules are 0.5.0's. It is the one
+// place that says 0.5.0 behaves as 0.3.0; callers ask it rather than compare
+// version strings.
 func HasCore030Rules(version string) bool {
-	return version == "0.3.0" || version == Core050SpecVersion
+	return version == "0.3.0" || HasCore050Rules(version)
 }
 
 // HasCore050Rules reports whether a version adds Core 0.5.0's members to
-// 0.3.0's rules: annotations, value sets and the evaluation form.
-func HasCore050Rules(version string) bool { return version == Core050SpecVersion }
+// 0.3.0's rules: annotations, value sets and the evaluation form. Core 0.6.0
+// carries those rules unchanged, so it answers true too.
+func HasCore050Rules(version string) bool {
+	return version == Core050SpecVersion || version == Core060SpecVersion
+}
 
 // Core030Rules reports whether this contract applies Core 0.3.0's rules.
 func (c EvaluatorContract) Core030Rules() bool { return HasCore030Rules(c.Version()) }
 
-// Core050Rules reports whether this contract is Core 0.5.0's.
+// Core050Rules reports whether this contract applies Core 0.5.0's rules
+// (Core 0.5.0 itself and Core 0.6.0).
 func (c EvaluatorContract) Core050Rules() bool { return HasCore050Rules(c.Version()) }
 
 func (c EvaluatorContract) Validate() error {

@@ -1247,7 +1247,7 @@ type PackValidationEntry struct {
 	Checks []PackCheck `json:"checks"`
 	// Advisories are the diagnostics spec validate reports beside a valid
 	// verdict for the same pack bytes: the non-normative JPS-RULES-OVERLAP
-	// warnings of Core 0.3.0 and 0.5.0 (ADR-0066, ADR-0081), carried as spec
+	// warnings of Core 0.3.0, 0.5.0 and 0.6.0 (ADR-0066, ADR-0081), carried as spec
 	// validate carries them. Advice moves no Status and no exit code. Absent
 	// when the document check did not pass or the pack draws no advice.
 	Advisories []Diagnostic `json:"advisories,omitempty"`

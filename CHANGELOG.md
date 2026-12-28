@@ -2,6 +2,87 @@
 
 All notable changes to tagged releases are documented here.
 
+## 0.54.0 - 2026-12-25
+
+- **Core 0.6.0 is read** (ADR-0104; runtime issue 495). `jpack` admits a pack declaring
+  `specVersion` `0.6.0`, vendored from the Spec tag `v0.6.0`, under the `base` profile. Core `0.6.0`'s
+  rules are `0.5.0`'s (release note of `v0.6.0`), so validation, `spec test-conformance`, evaluation,
+  `evaluate-corpus`, `compare`, `packs test`, pack-design and fact advice, `registry check-pack`, the
+  dialect check, the pack view and the MCP tools read it as they read `0.5.0`, and the graph commands
+  and the policy check refuse it as they refuse `0.5.0`. A pack of `0.5.0`, `0.3.0`,
+  `0.2.0-draft` or `0.1.0-draft` gets what it got, byte for byte. The annotation vocabulary `1.0.0` is
+  applied to `0.5.0` alone, so `packs validate` reports a `0.6.0` pack not checked for it. A selector
+  that is not an exact bundled version (`0.6.1`, `0.7.0`) is refused as before. Runtime discovery lists
+  `0.6.0` among `supportedSpecVersions` and `evaluatorCapabilities`. The conformance claim in
+  CONFORMANCE.md is unchanged.
+
+## 0.53.0 - 2026-11-18
+
+- **The registry 1.1.0 reading joins the registry line** (VERSIONING.md, "The registry 1.1.0
+  reading"). Registry format `1.1.0` (`spec/registry.md` with `spec/registry-1.1.0.md`, released on
+  the spec tag `registry-v1.1.0` and not yet stable) is built in full: `jpack registry assemble`
+  and `check-index` (the assembler and the index checker, with bounds), `jpack registry lock write`,
+  `check` and `coverage` (the lock writer and the lock checker), and `jpack registry lock sign`,
+  `jpack registry source sign` and `jpack registry lock verify` (signing, the lock signature
+  verifier and the serial record). The 53 `FED-*` and `LOCK-*` codes are the companion's. The
+  pinned rows run in `internal/federation` and through the commands, every class and every row
+  (162), with the result the companion's second reader gives; that reader is by the same vendor, so
+  this is not a cross-vendor claim. A signing seed is read from a file only, held to the rules a
+  trail's signing key is held to, and never printed; output names a key by its identifier. The
+  serial record is written by compare and set under a lock file the runtime never removes once
+  another verifier left it. On Windows the record's permissions are not checked and its directory
+  is not synced (docs/registry-federation.md). Format `1.0.0` and every command that reads it are
+  unchanged. The rows are pinned to the commit the `registry-v1.1.0` tag names.
+  The conformance claim in CONFORMANCE.md is unchanged.
+
+## 0.52.0 - 2026-11-18
+
+- **The terraform-file reading joins the registry line** (VERSIONING.md, "The terraform-file
+  reading"; ADR-0097's amendment of 2026-11-18). The terraform-file companion's first release, the
+  spec tag `terraform-file-v1.0.0`, publishes reading `1.0.0`, its code list, the format table
+  release `1.0.0` and the 206 vectors as released and not yet stable, and this release names the
+  reading part of the line in its notes. From v0.52.0, `jpack terraform facts`, its flags and exit
+  codes, its batch lines as their bytes, the eight `TF-*` codes, the table and the bounds are under
+  the line's promise. The vendored vectors are pinned to the tag's commit, with `release`
+  `terraform-file-v1.0.0` (Spec commit `5d7feab2`); `codes.json`, `formats.json` and `manifest.json`
+  are re-vendored from it, and every other file is byte-identical. The help of `jpack terraform`,
+  the codes' comments, SECURITY.md and the mutation table's provisional column (now `no` for every
+  `TF-*` row) follow. No code the command reports changes, and the only bytes it writes that change
+  are `TF-DOCUMENT`'s message, which said a state's `values` must hold a `root_module`; both are
+  optional, and the message now says so. The conformance claim in CONFORMANCE.md is unchanged.
+- **The `terraform-file` reader's format table is release `1.0.0`, and the companion's vectors run
+  in the tests** (ADR-0097's amendment of 2026-11-17). The reading now has a companion of its own,
+  `spec/terraform-file.md` (reading `1.0.0`, released on `terraform-file-v1.0.0`), which gives the
+  first table, with the same rows (plan `1.0`, `1.1` and `1.2`; state `1.0`), the release `1.0.0`.
+  The acquisition record's `formatTable` is now `1.0.0`; it was `proposed-1`, this runtime's
+  provisional name. No command writes the record, and `jpack terraform facts` writes the same lines
+  and refuses the same files with the same codes. The companion's 206 hand-written vectors are
+  vendored unmodified under `internal/terraformfile/testdata`, pinned by Spec revision and each
+  file's SHA-256: the 159 read rows run through the reader, the 10 batch rows through `jpack
+  terraform facts`, and 21 of the 37 malformed declarations through its flags, each an unusable
+  command line (exit 3); the other 16 have no command-line form and are not run. Every row run gives
+  its one expected result, the same result the companion's second reader gives. That reader is by
+  the same vendor, so this is not a cross-vendor claim; the stable bar stays an independently
+  written reader (VERSIONING.md). The help of `jpack terraform` and VERSIONING.md now name the
+  companion. The conformance claim in CONFORMANCE.md is unchanged.
+- **The fuzz workflow takes a fuzzing time on demand** (`.github/workflows/fuzz.yml`). A manual
+  run accepts `fuzztime` (default `30s`; a whole number with `s`, `m` or `h`, at most `340m`), and
+  each target's job limit follows it: the time plus ten minutes, at most 350 minutes. A value of
+  another form, or one over the cap, fails the run before any target starts. The scheduled run
+  still fuzzes each target for 30 seconds, now under an 11-minute job limit (it was 15).
+  The conformance claim in CONFORMANCE.md is unchanged.
+- **The start-up module's refusals and limits are in the mutation table**
+  (docs/registry-mutation-table.md). The module reports no codes, so its rows are named by its
+  exported error values (`ErrLimit`, `ErrWorldReadable`, `ErrDocument` and the others) and its
+  exported limits (`MaxSecretBytes`, `MaxResolvedBytes`, `MaxResolvedDepth`): one row for each
+  function that uses one, 24 in all, each with the test that kills its recorded mutant.
+  `scripts/check-mutation-table.py` derives them from `startup/`'s source and fails on a
+  function with no row, and the `mutation-table` check now runs when `startup/` changes.
+  `TestReadFileRefusals` gains two files holding a value at the bound, a newline and one more
+  byte, which `ReadFile` would admit if it read one or two bytes fewer. No exported identifier,
+  message or behaviour of the module changes. The conformance claim in CONFORMANCE.md is
+  unchanged.
+
 ## 0.51.0 - 2026-11-17
 
 - **`jpack emit conformance` no longer reads an index with an offset table** (ADR-0099). The

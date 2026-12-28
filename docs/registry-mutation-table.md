@@ -17,6 +17,9 @@ The rows follow from the source; nobody lists the codes by hand. The codes are:
 - the keys of `Codes` in `internal/emit/codes.go` (the `EMIT-*` codes, the host's and the
   conformance harness's);
 - the constants `Codes()` in `internal/terraformfile/codes.go` returns (the `TF-*` codes);
+- the keys of `Codes` in `internal/federation/codes.go`, the codes of registry format 1.1.0
+  (released on `registry-v1.1.0`): the `FED-*` codes and the `LOCK-*` codes of the lock writer, the lock checker and
+  the lock signature verifier, with its serial record's `LOCK-SERIAL-*` codes, one row each;
 - every constant in the non-test Go files of a `cmd/jpack-emit-*` package whose value is an `x-`
   code, the emitter's own diagnostic codes. `cmd/jpack-emit-go-facts` declares none: its refusals
   are fixed lines, not diagnostics, so it has no rows.
@@ -34,6 +37,10 @@ the line must name the row's; `scripts/check-mutation-table-probe.py` holds that
 changed to expect another code, and holds the mutant and provisional rules to changed mutants,
 headings and comments. The check does not
 run the mutants; a reviewer does.
+
+Format 1.1.0 was built a conformance class at a time; every class is built now, and no code is
+excused from a row. `internal/federation/rows_test.go` runs every row of every class, and the
+probes hold that a code with no row fails the check.
 
 ## Columns
 
@@ -55,9 +62,13 @@ run the mutants; a reviewer does.
   The check compares it with the source, which marks every code: the section heading of each
   code in `internal/emit/codes.go`, `internal/registry/diag.go` and `internal/registry/facts.go`,
   and the comment of a constant that holds a code (the `TF-*` codes, `FACTS-ID-LIMIT`). No
-  registry section says provisional: the registry companion's codes are released on
-  `registry-v1.0.0`, and the RFCs' are the RFCs', so every `REG-*`, `REF-*` and `FACTS-*` row is
-  `no`.
+  section or comment says provisional: the registry companion's codes are released on
+  `registry-v1.0.0`, the terraform-file companion's on `terraform-file-v1.0.0`, and the RFCs' are
+  the RFCs', so every `REG-*`, `REF-*`, `FACTS-*` and `TF-*` row is `no`. The `FED-*` and `LOCK-*`
+  codes are the registry companion's 1.1.0 codes, released on `registry-v1.1.0`, so they are
+  `no` too. A source signature code no writer row raises has a case of
+  `TestEveryCodeIsRaisedByARow` that edits a writer row's inputs (a signature document the rows
+  signed, or the signer set), since no key signs anything in this module's tests.
 
 | code | severity | package | test | mutant site | mutant | provisional |
 |---|---|---|---|---|---|---|
@@ -176,14 +187,14 @@ run the mutants; a reviewer does.
 | `EMIT-VECTOR` | error | `./internal/emit/conformance` | `TestVectorLayoutRefusals` | `internal/emit/conformance/vectors.go:layoutVector` | every `"EMIT-VECTOR"` becomes `"EMIT-PATH-UNREADABLE"` | no |
 | `EMIT-HARNESS-BOUND` | error | `./internal/emit/conformance` | `TestReferencesBound` | `internal/emit/conformance/references.go:references` | every `"EMIT-HARNESS-BOUND"` becomes `"EMIT-VECTOR"` | no |
 | `EMIT-LINK-OMITTED` | warning | `./internal/emit/conformance` | `TestALinkOutOfTheRepositoryIsLeftOut` | `internal/emit/conformance/harness.go:Run` | every `"EMIT-LINK-OMITTED"` becomes `"EMIT-HARNESS-BOUND"` | no |
-| `TF-SIZE` | error | `./internal/terraformfile` | `TestEveryRefusalCodeIsReported` | `internal/terraformfile/read.go:read` | every `CodeSize` becomes `CodeJSON` | yes |
-| `TF-JSON` | error | `./internal/terraformfile` | `TestEveryRefusalCodeIsReported` | `internal/terraformfile/read.go:read` | every `CodeJSON` becomes `CodeFormat` | yes |
-| `TF-FORMAT` | error | `./internal/terraformfile` | `TestEveryRefusalCodeIsReported` | `internal/terraformfile/read.go:read` | every `CodeFormat` becomes `CodeDocument` | yes |
-| `TF-DOCUMENT` | error | `./internal/terraformfile` | `TestEveryRefusalCodeIsReported` | `internal/terraformfile/read.go:read` | every `CodeDocument` becomes `CodeSensitivity` | yes |
-| `TF-SENSITIVITY` | error | `./internal/terraformfile` | `TestEveryRefusalCodeIsReported` | `internal/terraformfile/read.go:read` | every `CodeSensitivity` becomes `CodeSelectBound` | yes |
-| `TF-SELECT-BOUND` | error | `./internal/terraformfile` | `TestEveryRefusalCodeIsReported` | `internal/terraformfile/read.go:read` | every `CodeSelectBound` becomes `CodeNumber` | yes |
-| `TF-NUMBER` | error | `./internal/terraformfile` | `TestEveryRefusalCodeIsReported` | `internal/terraformfile/read.go:read` | every `CodeNumber` becomes `CodeValueLimit` | yes |
-| `TF-VALUE-LIMIT` | error | `./internal/terraformfile` | `TestTheValueLimitHoldsAtItsBoundary` | `internal/terraformfile/read.go:read` | every `CodeValueLimit` becomes `CodeNumber` | yes |
+| `TF-SIZE` | error | `./internal/terraformfile` | `TestEveryRefusalCodeIsReported` | `internal/terraformfile/read.go:read` | every `CodeSize` becomes `CodeJSON` | no |
+| `TF-JSON` | error | `./internal/terraformfile` | `TestEveryRefusalCodeIsReported` | `internal/terraformfile/read.go:read` | every `CodeJSON` becomes `CodeFormat` | no |
+| `TF-FORMAT` | error | `./internal/terraformfile` | `TestEveryRefusalCodeIsReported` | `internal/terraformfile/read.go:read` | every `CodeFormat` becomes `CodeDocument` | no |
+| `TF-DOCUMENT` | error | `./internal/terraformfile` | `TestEveryRefusalCodeIsReported` | `internal/terraformfile/read.go:read` | every `CodeDocument` becomes `CodeSensitivity` | no |
+| `TF-SENSITIVITY` | error | `./internal/terraformfile` | `TestEveryRefusalCodeIsReported` | `internal/terraformfile/read.go:read` | every `CodeSensitivity` becomes `CodeSelectBound` | no |
+| `TF-SELECT-BOUND` | error | `./internal/terraformfile` | `TestEveryRefusalCodeIsReported` | `internal/terraformfile/read.go:read` | every `CodeSelectBound` becomes `CodeNumber` | no |
+| `TF-NUMBER` | error | `./internal/terraformfile` | `TestEveryRefusalCodeIsReported` | `internal/terraformfile/read.go:read` | every `CodeNumber` becomes `CodeValueLimit` | no |
+| `TF-VALUE-LIMIT` | error | `./internal/terraformfile` | `TestTheValueLimitHoldsAtItsBoundary` | `internal/terraformfile/read.go:read` | every `CodeValueLimit` becomes `CodeNumber` | no |
 | `x-go-loader-schema` | error | `./cmd/jpack-emit-go-loader` | `TestFindings` | `cmd/jpack-emit-go-loader/schema.go:objectType` | every `findSchema` becomes `findSecret` | n/a |
 | `x-go-loader-secret` | error | `./cmd/jpack-emit-go-loader` | `TestFindings` | `cmd/jpack-emit-go-loader/schema.go:markSecret` | every `findSecret` becomes `findSchema` | n/a |
 | `x-go-loader-name` | error | `./cmd/jpack-emit-go-loader` | `TestFindings` | `cmd/jpack-emit-go-loader/names.go:namePosition` | every `findName` becomes `findCollide` | n/a |
@@ -200,3 +211,124 @@ run the mutants; a reviewer does.
 | `x-ts-member-proto` | error | `./cmd/jpack-emit-ts-constants` | `TestSchemaRefusals` | `cmd/jpack-emit-ts-constants/schema.go:object` | every `codeMemberProto` becomes `codeSchemaUnsupported` | n/a |
 | `x-ts-bounds` | error | `./cmd/jpack-emit-ts-constants` | `TestSharedTypesAreWrittenWithinTheBound` | `cmd/jpack-emit-ts-constants/write.go:generate` | every `codeBounds` becomes `codePath` | n/a |
 | `x-ts-path` | error | `./cmd/jpack-emit-ts-constants` | `TestDeviceNameEnvironmentIsRefused` | `cmd/jpack-emit-ts-constants/write.go:generate` | every `codePath` becomes `codeBounds` | n/a |
+| `FED-MANIFEST` | error | `./internal/federation` | `TestEveryCodeIsRaisedByARow/FED-MANIFEST` | `internal/federation/manifest.go:readManifest` | every `"FED-MANIFEST"` becomes `"FED-REPOSITORY"` | no |
+| `FED-COMMIT` | error | `./internal/federation` | `TestEveryCodeIsRaisedByARow/FED-COMMIT` | `internal/federation/assemble.go:step1` | every `"FED-COMMIT"` becomes `"FED-REPOSITORY"` | no |
+| `FED-REPOSITORY` | error | `./internal/federation` | `TestEveryCodeIsRaisedByARow/FED-REPOSITORY` | `internal/federation/assemble.go:step1` | every `"FED-REPOSITORY"` becomes `"FED-COMMIT"` | no |
+| `FED-SOURCE-MISSING` | error | `./internal/federation` | `TestEveryCodeIsRaisedByARow/FED-SOURCE-MISSING` | `internal/federation/assemble.go:step1` | every `"FED-SOURCE-MISSING"` becomes `"FED-MANIFEST"` | no |
+| `FED-ENVIRONMENTS` | error | `./internal/federation` | `TestEveryCodeIsRaisedByARow/FED-ENVIRONMENTS` | `internal/federation/assemble.go:step3` | every `"FED-ENVIRONMENTS"` becomes `"FED-REGISTRY-DUPLICATE"` | no |
+| `FED-ENVIRONMENT-GAP` | error | `./internal/federation` | `TestEveryCodeIsRaisedByARow/FED-ENVIRONMENT-GAP` | `internal/federation/assemble.go:gaps` | every `"FED-ENVIRONMENT-GAP"` becomes `"FED-ENVIRONMENTS"` | no |
+| `FED-KNOWN-LIMIT` | error | `./internal/federation` | `TestEveryCodeIsRaisedByARow/FED-KNOWN-LIMIT` | `internal/federation/assemble.go:run` | every `"FED-KNOWN-LIMIT"` becomes `"FED-SOURCE-ASSEMBLED"` | no |
+| `FED-SOURCE-ASSEMBLED` | error | `./internal/federation` | `TestEveryCodeIsRaisedByARow/FED-SOURCE-ASSEMBLED` | `internal/federation/assemble.go:step3` | every `"FED-SOURCE-ASSEMBLED"` becomes `"FED-REGISTRY-DUPLICATE"` | no |
+| `FED-REGISTRY-DUPLICATE` | error | `./internal/federation` | `TestEveryCodeIsRaisedByARow/FED-REGISTRY-DUPLICATE` | `internal/federation/assemble.go:step3` | every `"FED-REGISTRY-DUPLICATE"` becomes `"FED-SOURCE-ASSEMBLED"` | no |
+| `FED-KIND-NOT-STANDARD` | error | `./internal/federation` | `TestEveryCodeIsRaisedByARow/FED-KIND-NOT-STANDARD` | `internal/federation/assemble.go:step4` | every `"FED-KIND-NOT-STANDARD"` becomes `"FED-KIND-CONFLICT"` | no |
+| `FED-KIND-CONFLICT` | error | `./internal/federation` | `TestEveryCodeIsRaisedByARow/FED-KIND-CONFLICT` | `internal/federation/assemble.go:step4` | every `"FED-KIND-CONFLICT"` becomes `"FED-KIND-NOT-STANDARD"` | no |
+| `FED-SCOPE-WIDENS` | error | `./internal/federation` | `TestEveryCodeIsRaisedByARow/FED-SCOPE-WIDENS` | `internal/federation/assemble.go:scopeWidenings` | every `"FED-SCOPE-WIDENS"` becomes `"FED-BOUND-WIDENS"` | no |
+| `FED-BOUND-FORM` | error | `./internal/federation` | `TestEveryCodeIsRaisedByARow/FED-BOUND-FORM` | `internal/federation/bounds.go:readBounds` | every `"FED-BOUND-FORM"` becomes `"FED-BOUND-ENVIRONMENT"` | no |
+| `FED-BOUND-ENVIRONMENT` | error | `./internal/federation` | `TestEveryCodeIsRaisedByARow/FED-BOUND-ENVIRONMENT` | `internal/federation/bounds.go:readBounds` | every `"FED-BOUND-ENVIRONMENT"` becomes `"FED-BOUND-FORM"` | no |
+| `FED-BOUND-KIND` | error | `./internal/federation` | `TestEveryCodeIsRaisedByARow/FED-BOUND-KIND` | `internal/federation/boundscheck.go:step7` | every `"FED-BOUND-KIND"` becomes `"FED-BOUND-POINTER-UNREACHABLE"` | no |
+| `FED-BOUND-POINTER-UNREACHABLE` | error | `./internal/federation` | `TestEveryCodeIsRaisedByARow/FED-BOUND-POINTER-UNREACHABLE` | `internal/federation/boundscheck.go:step7` | every `"FED-BOUND-POINTER-UNREACHABLE"` becomes `"FED-BOUND-KIND"` | no |
+| `FED-BOUND-NOT-COMPARABLE` | error | `./internal/federation` | `TestEveryCodeIsRaisedByARow/FED-BOUND-NOT-COMPARABLE` | `internal/federation/bounds.go:readBound` | every `"FED-BOUND-NOT-COMPARABLE"` becomes `"FED-BOUND-FORM"` | no |
+| `FED-BOUND-OVERLAP` | error | `./internal/federation` | `TestEveryCodeIsRaisedByARow/FED-BOUND-OVERLAP` | `internal/federation/boundscheck.go:compare` | every `"FED-BOUND-OVERLAP"` becomes `"FED-BOUND-WIDENS"` | no |
+| `FED-BOUND-WIDENS` | error | `./internal/federation` | `TestEveryCodeIsRaisedByARow/FED-BOUND-WIDENS` | `internal/federation/boundscheck.go:step7` | every `"FED-BOUND-WIDENS"` becomes `"FED-BOUND-OVERLAP"` | no |
+| `FED-BOUND-ENTRIES` | error | `./internal/federation` | `TestEveryCodeIsRaisedByARow/FED-BOUND-ENTRIES` | `internal/federation/boundscheck.go:entryCounts` | every `"FED-BOUND-ENTRIES"` becomes `"FED-VALUE-BOUND"` | no |
+| `FED-VALUE-BOUND` | error | `./internal/federation` | `TestEveryCodeIsRaisedByARow/FED-VALUE-BOUND` | `internal/federation/boundscheck.go:values` | every `"FED-VALUE-BOUND"` becomes `"FED-BOUND-ENTRIES"` | no |
+| `FED-INDEX-MISMATCH` | error | `./internal/federation` | `TestEveryCodeIsRaisedByARow/FED-INDEX-MISMATCH` | `internal/federation/index.go:CheckIndex` | every `"FED-INDEX-MISMATCH"` becomes `"FED-MANIFEST"` | no |
+| `LOCK-EXPECTED` | error | `./internal/federation` | `TestEveryCodeIsRaisedByARow/LOCK-EXPECTED` | `internal/federation/lockcheck.go:CheckLock` | every `"LOCK-EXPECTED"` becomes `"LOCK-FORM"` | no |
+| `LOCK-FORM` | error | `./internal/federation` | `TestEveryCodeIsRaisedByARow/LOCK-FORM` | `internal/federation/lock.go:readLock` | every `"LOCK-FORM"` becomes `"LOCK-NOT-CANONICAL"` | no |
+| `LOCK-NOT-CANONICAL` | error | `./internal/federation` | `TestEveryCodeIsRaisedByARow/LOCK-NOT-CANONICAL` | `internal/federation/lock.go:readLock` | every `"LOCK-NOT-CANONICAL"` becomes `"LOCK-FORM"` | no |
+| `LOCK-UNEXPECTED-REGISTRY` | error | `./internal/federation` | `TestEveryCodeIsRaisedByARow/LOCK-UNEXPECTED-REGISTRY` | `internal/federation/lock.go:readLock` | every `"LOCK-UNEXPECTED-REGISTRY"` becomes `"LOCK-EXPECTED"` | no |
+| `LOCK-INDEX-REQUIRED` | error | `./internal/federation` | `TestEveryCodeIsRaisedByARow/LOCK-INDEX-REQUIRED` | `internal/federation/lock.go:readLock` | every `"LOCK-INDEX-REQUIRED"` becomes `"LOCK-INDEX-MISSING"` | no |
+| `LOCK-REGISTRY-INVALID` | error | `./internal/federation` | `TestEveryCodeIsRaisedByARow/LOCK-REGISTRY-INVALID` | `internal/federation/lockcheck.go:CheckLock` | every `"LOCK-REGISTRY-INVALID"` becomes `"LOCK-REGISTRY-MISMATCH"` | no |
+| `LOCK-REGISTRY-MISMATCH` | error | `./internal/federation` | `TestEveryCodeIsRaisedByARow/LOCK-REGISTRY-MISMATCH` | `internal/federation/lockcheck.go:checkRegistry` | every `"LOCK-REGISTRY-MISMATCH"` becomes `"LOCK-KINDS-MISMATCH"` | no |
+| `LOCK-KINDS-MISMATCH` | error | `./internal/federation` | `TestEveryCodeIsRaisedByARow/LOCK-KINDS-MISMATCH` | `internal/federation/lockcheck.go:checkKinds` | every `"LOCK-KINDS-MISMATCH"` becomes `"LOCK-REGISTRY-MISMATCH"` | no |
+| `LOCK-RESOLVED-MISMATCH` | error | `./internal/federation` | `TestEveryCodeIsRaisedByARow/LOCK-RESOLVED-MISMATCH` | `internal/federation/lockcheck.go:checkResolved` | every `"LOCK-RESOLVED-MISMATCH"` becomes `"LOCK-KINDS-MISMATCH"` | no |
+| `LOCK-INDEX-MISSING` | error | `./internal/federation` | `TestEveryCodeIsRaisedByARow/LOCK-INDEX-MISSING` | `internal/federation/lockcheck.go:checkIndex` | every `"LOCK-INDEX-MISSING"` becomes `"LOCK-INDEX-REQUIRED"` | no |
+| `LOCK-INDEX-MISMATCH` | error | `./internal/federation` | `TestEveryCodeIsRaisedByARow/LOCK-INDEX-MISMATCH` | `internal/federation/lockcheck.go:checkIndex` | every `"LOCK-INDEX-MISMATCH"` becomes `"LOCK-INDEX-UNLOCKED"` | no |
+| `LOCK-INDEX-UNLOCKED` | error | `./internal/federation` | `TestEveryCodeIsRaisedByARow/LOCK-INDEX-UNLOCKED` | `internal/federation/lockcheck.go:checkIndex` | every `"LOCK-INDEX-UNLOCKED"` becomes `"LOCK-INDEX-MISMATCH"` | no |
+| `LOCK-SOURCES-MISMATCH` | error | `./internal/federation` | `TestEveryCodeIsRaisedByARow/LOCK-SOURCES-MISMATCH` | `internal/federation/lockcheck.go:checkIndex` | every `"LOCK-SOURCES-MISMATCH"` becomes `"LOCK-INDEX-MISMATCH"` | no |
+| `LOCK-EMITTER-MISSING` | error | `./internal/federation` | `TestEveryCodeIsRaisedByARow/LOCK-EMITTER-MISSING` | `internal/federation/lockcheck.go:checkEmitters` | every `"LOCK-EMITTER-MISSING"` becomes `"LOCK-EMITTER-MISMATCH"` | no |
+| `LOCK-EMITTER-MISMATCH` | error | `./internal/federation` | `TestEveryCodeIsRaisedByARow/LOCK-EMITTER-MISMATCH` | `internal/federation/lockcheck.go:checkEmitters` | every `"LOCK-EMITTER-MISMATCH"` becomes `"LOCK-EMITTER-MISSING"` | no |
+| `LOCK-NOT-COVERED` | error | `./internal/federation` | `TestEveryCodeIsRaisedByARow/LOCK-NOT-COVERED` | `internal/federation/lockcheck.go:Coverage` | every `"LOCK-NOT-COVERED"` becomes `"LOCK-EXPECTED"` | no |
+| `LOCK-SIG-EXPECTED-KEY` | error | `./internal/federation` | `TestEveryCodeIsRaisedByARow/LOCK-SIG-EXPECTED-KEY` | `internal/federation/sourcesig.go:signerProblems` | every `"LOCK-SIG-EXPECTED-KEY"` becomes `"LOCK-EXPECTED"` | no |
+| `LOCK-SERIAL-ROLLBACK` | error | `./internal/federation` | `TestEveryCodeIsRaisedByARow/LOCK-SERIAL-ROLLBACK` | `internal/federation/record.go:serialRule` | every `"LOCK-SERIAL-ROLLBACK"` becomes `"LOCK-SERIAL-CONFLICT"` | no |
+| `LOCK-SERIAL-CONFLICT` | error | `./internal/federation` | `TestEveryCodeIsRaisedByARow/LOCK-SERIAL-CONFLICT` | `internal/federation/record.go:serialRule` | every `"LOCK-SERIAL-CONFLICT"` becomes `"LOCK-SERIAL-ROLLBACK"` | no |
+| `LOCK-SERIAL-STATE` | error | `./internal/federation` | `TestEveryCodeIsRaisedByARow/LOCK-SERIAL-STATE` | `internal/federation/verify.go:state` | every `"LOCK-SERIAL-STATE"` becomes `"LOCK-EXPECTED"` | no |
+| `LOCK-SIG-MISSING` | error | `./internal/federation` | `TestEveryCodeIsRaisedByARow/LOCK-SIG-MISSING` | `internal/federation/sourcesig.go:sources` | every `"LOCK-SIG-MISSING"` becomes `"LOCK-SIG-EXTRA"` | no |
+| `LOCK-SIG-EXTRA` | error | `./internal/federation` | `TestEveryCodeIsRaisedByARow/LOCK-SIG-EXTRA` | `internal/federation/sourcesig.go:sources` | every `"LOCK-SIG-EXTRA"` becomes `"LOCK-SIG-MISSING"` | no |
+| `LOCK-SIG-DOCUMENT` | error | `./internal/federation` | `TestEveryCodeIsRaisedByARow/LOCK-SIG-DOCUMENT` | `internal/federation/sourcesig.go:readSourceSignature` | every `"LOCK-SIG-DOCUMENT"` becomes `"LOCK-SIG-MEMBER"` | no |
+| `LOCK-SIG-VERSION` | error | `./internal/federation` | `TestEveryCodeIsRaisedByARow/LOCK-SIG-VERSION` | `internal/federation/sourcesig.go:readSourceSignature` | every `"LOCK-SIG-VERSION"` becomes `"LOCK-SIG-MEMBER"` | no |
+| `LOCK-SIG-MEMBER` | error | `./internal/federation` | `TestEveryCodeIsRaisedByARow/LOCK-SIG-MEMBER` | `internal/federation/sourcesig.go:readSourceSignature` | every `"LOCK-SIG-MEMBER"` becomes `"LOCK-SIG-FORM"` | no |
+| `LOCK-SIG-ALGORITHM` | error | `./internal/federation` | `TestEveryCodeIsRaisedByARow/LOCK-SIG-ALGORITHM` | `internal/federation/sourcesig.go:readSourceSignature` | every `"LOCK-SIG-ALGORITHM"` becomes `"LOCK-SIG-FORM"` | no |
+| `LOCK-SIG-PUBLIC-KEY` | error | `./internal/federation` | `TestEveryCodeIsRaisedByARow/LOCK-SIG-PUBLIC-KEY` | `internal/federation/sourcesig.go:readSourceSignature` | every `"LOCK-SIG-PUBLIC-KEY"` becomes `"LOCK-SIG-FORM"` | no |
+| `LOCK-SIG-FORM` | error | `./internal/federation` | `TestEveryCodeIsRaisedByARow/LOCK-SIG-FORM` | `internal/federation/sourcesig.go:readSourceSignature` | every `"LOCK-SIG-FORM"` becomes `"LOCK-SIG-MEMBER"` | no |
+| `LOCK-SIG-UNEXPECTED-KEY` | error | `./internal/federation` | `TestEveryCodeIsRaisedByARow/LOCK-SIG-UNEXPECTED-KEY` | `internal/federation/sourcesig.go:check` | every `"LOCK-SIG-UNEXPECTED-KEY"` becomes `"LOCK-SIG-INVALID"` | no |
+| `LOCK-SIG-DIGEST-MISMATCH` | error | `./internal/federation` | `TestEveryCodeIsRaisedByARow/LOCK-SIG-DIGEST-MISMATCH` | `internal/federation/sourcesig.go:check` | every `"LOCK-SIG-DIGEST-MISMATCH"` becomes `"LOCK-SIG-INVALID"` | no |
+| `LOCK-SIG-INVALID` | error | `./internal/federation` | `TestEveryCodeIsRaisedByARow/LOCK-SIG-INVALID` | `internal/federation/sourcesig.go:check` | every `"LOCK-SIG-INVALID"` becomes `"LOCK-SIG-DIGEST-MISMATCH"` | no |
+
+## Start-up module
+
+The start-up module (`startup/`, a nested module, ADR-0096) reports no codes. Its refusals are
+its exported error values and its limits its exported constants, under the module's 1.0 promise,
+so they are the identifiers of this table's rows. Each function of a non-test Go file of
+`startup/` that uses one has one row: the test that holds that refusal or limit there, and a
+recorded mutant of that function. The rows follow from the source:
+
+- every exported variable of `startup/`, each an `errors.New` value (the check refuses to read
+  an exported variable of another form);
+- every exported constant whose value is not a string literal (`Redacted` is one, and is not a
+  limit);
+- for each of them, every function of a non-test Go file that uses it outside its comments and
+  string literals, whatever the file's build constraint.
+
+`scripts/check-mutation-table.py` fails when such a function has no row or two, when a row's
+identifier is not one of them or its function does not use it, when a row's mutant does not
+apply (below), when the row's test does not name the identifier outside its comments, when the
+test is not declared in a test file of the module on `linux`, `darwin` or `windows` (`go list`),
+and when a test in a file the host builds is not listed by `go test -list`. The probe holds these
+rules to rows, sources and mutants changed in memory.
+
+Some of what the module does is not a refusal or a limit with an identifier, and has no row: the
+trim of exactly one trailing `"\n"` or `"\r\n"` (`TestReadEnvTrimsExactlyOneTrailingNewline`,
+`TestReadFileTrimsExactlyOneTrailingNewline`), the open that does not wait on a named pipe
+(`TestReadFileOpensWithoutWaitingOnANamedPipe`), and the errors of the operating system and of
+the context, which the module wraps or returns as they are.
+
+Columns:
+
+- **identifier**: the exported error value or constant.
+- **test**: a test of the module's root package. Run one row with
+  `cd startup && go test -count=1 -run '^TestX$' .`; a row whose test is in a file built only
+  outside Unix runs on the Windows leg of CI.
+- **mutant site**: the file and the function the mutant changes.
+- **mutant**: `every A becomes B`, in that function's body only. For an error value, `B` is
+  another error value of the module, so the package still builds and the error returned is one the
+  test does not accept. For a limit, `B` is `A+1` or `A-1`: the bound moves by one, and the test
+  holds it at its boundary. Where one direction leaves the behaviour unchanged (a read that keeps
+  more bytes than the bound still refuses them), the row records the other.
+
+| identifier | test | mutant site | mutant |
+|---|---|---|---|
+| `ErrNoBinding` | `TestBindingsReadEachReferenceFromItsBinding` | `startup/reader.go:ReadSecret` | every `ErrNoBinding` becomes `ErrNotSet` |
+| `ErrTwoBindings` | `TestBindingsReadEachReferenceFromItsBinding` | `startup/reader.go:ReadSecret` | every `ErrTwoBindings` becomes `ErrNoBinding` |
+| `ErrNotSet` | `TestReadEnvRefusals` | `startup/reader.go:ReadEnv` | every `ErrNotSet` becomes `ErrEmpty` |
+| `ErrEmpty` | `TestReadEnvRefusals` | `startup/reader.go:admitValue` | every `ErrEmpty` becomes `ErrLimit` |
+| `ErrLimit` | `TestAdmitValueHoldsTheBound` | `startup/reader.go:admitValue` | every `ErrLimit` becomes `ErrEmpty` |
+| `MaxSecretBytes` | `TestAdmitValueHoldsTheBound` | `startup/reader.go:admitValue` | every `MaxSecretBytes` becomes `MaxSecretBytes+1` |
+| `MaxSecretBytes` | `TestReadFileRefusals` | `startup/reader.go:ReadFileWith` | every `MaxSecretBytes` becomes `MaxSecretBytes-1` |
+| `ErrNotRegular` | `TestReadFileRefusals` | `startup/reader.go:checkFile` | every `ErrNotRegular` becomes `ErrWorldReadable` |
+| `ErrWorldReadable` | `TestReadFileRefusesAWorldReadableFile` | `startup/permissions_unix.go:checkPermissions` | every `ErrWorldReadable` becomes `ErrWorldWritable` |
+| `ErrWorldWritable` | `TestReadFileRefusesAWorldWritableFile` | `startup/permissions_unix.go:checkPermissions` | every `ErrWorldWritable` becomes `ErrWorldReadable` |
+| `ErrPermissionsUnknown` | `TestReadFileRefusesEveryFileOutsideUnix` | `startup/permissions_other.go:checkPermissions` | every `ErrPermissionsUnknown` becomes `ErrWorldReadable` |
+| `ErrNotDecodable` | `TestSecretRefusesToBeDecoded` | `startup/secret.go:UnmarshalJSON` | every `ErrNotDecodable` becomes `ErrDocument` |
+| `ErrNotDecodable` | `TestSecretRefusesToBeDecoded` | `startup/secret.go:UnmarshalText` | every `ErrNotDecodable` becomes `ErrDocument` |
+| `ErrSelector` | `TestReadResolvedRefusesASelectorItDoesNotRead` | `startup/resolved.go:ReadResolved` | every `ErrSelector` becomes `ErrDocument` |
+| `ErrEnvironment` | `TestReadResolvedRefusesAnotherEnvironment` | `startup/resolved.go:ReadResolved` | every `ErrEnvironment` becomes `ErrSelector` |
+| `ErrLimit` | `TestReadResolvedHoldsTheBounds` | `startup/resolved.go:ReadResolved` | every `ErrLimit` becomes `ErrDocument` |
+| `MaxResolvedBytes` | `TestReadResolvedHoldsTheBounds` | `startup/resolved.go:ReadResolved` | every `MaxResolvedBytes` becomes `MaxResolvedBytes+1` |
+| `ErrNotRegular` | `TestReadResolvedFileRefusesANamedPipe` | `startup/resolved.go:ReadResolvedFile` | every `ErrNotRegular` becomes `ErrDocument` |
+| `MaxResolvedBytes` | `TestReadResolvedFile` | `startup/resolved.go:ReadResolvedFile` | every `MaxResolvedBytes` becomes `MaxResolvedBytes-1` |
+| `ErrDocument` | `TestReadResolvedRefusesAMalformedMember` | `startup/resolved.go:closed` | every `ErrDocument` becomes `ErrSelector` |
+| `ErrDocument` | `TestReadResolvedRefusesAMalformedMember` | `startup/resolved.go:malformed` | every `ErrDocument` becomes `ErrSelector` |
+| `ErrDocument` | `TestReadResolvedRefusesWhatIsNotOneJSONValue` | `startup/resolved.go:scan` | every `ErrDocument` becomes `ErrLimit` |
+| `ErrLimit` | `TestReadResolvedHoldsTheBounds` | `startup/resolved.go:scan` | every `ErrLimit` becomes `ErrDocument` |
+| `MaxResolvedDepth` | `TestReadResolvedHoldsTheBounds` | `startup/resolved.go:scan` | every `MaxResolvedDepth` becomes `MaxResolvedDepth+1` |

@@ -30,6 +30,7 @@ func Runtime(set *artifacts.Set, command string) result.Version {
 			{SpecVersion: result.EvaluatorSpecVersion},
 			{SpecVersion: artifacts.CoreVersion, SupportedProfiles: []string{"base"}},
 			{SpecVersion: artifacts.Core050Version, SupportedProfiles: []string{"base"}},
+			{SpecVersion: artifacts.Core060Version, SupportedProfiles: []string{"base"}},
 		},
 		ArtifactProvenance: bundledProvenance(set),
 	}

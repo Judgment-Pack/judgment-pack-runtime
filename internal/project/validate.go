@@ -173,7 +173,7 @@ func holdToAdvice(entry *result.PackValidationEntry, advised bool) {
 		check.Detail = "The document check did not pass, so no advice was computed."
 	case !advised:
 		check.Status = result.PackCheckSkipped
-		check.Detail = "Rule-overlap advice is computed for Core 0.3.0 and 0.5.0 packs only, so none was computed for this one."
+		check.Detail = "Rule-overlap advice is computed for Core 0.3.0, 0.5.0 and 0.6.0 packs only, so none was computed for this one."
 	}
 	entry.Checks = append(entry.Checks, check)
 }
@@ -249,7 +249,7 @@ func (p *Project) checkSigningKey() result.PackCheck {
 // opposite of what happened.
 //
 // advised is whether the semantic layer computes rule-overlap advice for the
-// validated document: true only for a valid Core 0.3.0 or 0.5.0 pack.
+// validated document: true only for a valid Core 0.3.0, 0.5.0 or 0.6.0 pack.
 func (p *Project) validatePack(engine *validation.Engine, id string, entry Pack) (report result.PackValidationEntry, advised bool) {
 	report = result.PackValidationEntry{ID: id, Path: entry.Path, Status: "valid", Checks: []result.PackCheck{}}
 	add := func(name, status, detail string) {

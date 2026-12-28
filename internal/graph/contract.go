@@ -88,7 +88,7 @@ var graphReadable = []string{result.EvaluatorSpecVersion, "0.3.0"}
 // core050Meanwhile is what a graph's Core 0.5.0 refusal points to: the
 // surfaces that read such a pack on its own, and where this runtime states
 // what graphs wait for (ADR-0089).
-const core050Meanwhile = "Meanwhile, experimental evaluate and packs test read a Core 0.5.0 pack on its own, as its evaluation form; CONFORMANCE.md states what graphs wait for."
+const core050Meanwhile = "Meanwhile, experimental evaluate and packs test read a Core 0.5.0 or 0.6.0 pack on its own, as its evaluation form; CONFORMANCE.md states what graphs wait for."
 
 // core050Refusal is the refusal of a Core 0.5.0 node pack: the shared surface
 // refusal, its code and exit unchanged, and the message followed by

@@ -269,7 +269,7 @@ func TestCore050PackIsChecked(t *testing.T) {
 }
 
 // A pack declaring a version pack validation does not admit is still refused
-// before any coverage is reported: 0.6.0 is unsupported, exit 2.
+// before any coverage is reported: 0.6.1 is unsupported, exit 2.
 func TestUnknownSpecVersionPackIsStillRefused(t *testing.T) {
 	raw, err := os.ReadFile("../artifacts/jps/0.5.0/cases/valid/annotations-value-set-entry.json")
 	if err != nil {
@@ -279,10 +279,10 @@ func TestUnknownSpecVersionPackIsStillRefused(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	pack := []byte(strings.Replace(string(raw), `"specVersion": "0.5.0"`, `"specVersion": "0.6.0"`, 1))
+	pack := []byte(strings.Replace(string(raw), `"specVersion": "0.5.0"`, `"specVersion": "0.6.1"`, 1))
 	r, code := Check("test", mapping([]string{"/request/tier"}, nil, nil, nil), pack, engine)
 	if code != result.ExitUnsupported || len(r.Diagnostics) != 1 || r.Diagnostics[0].Code != "JPS-DIALECT-PACK-INVALID" || r.Compatibility != nil {
-		t.Fatalf("0.6.0 pack: code %d %+v", code, r)
+		t.Fatalf("0.6.1 pack: code %d %+v", code, r)
 	}
 }
 
@@ -311,17 +311,17 @@ func TestRetainedColumnDraftStillRefusesCore050(t *testing.T) {
 // The check reads the Core versions it names and no other: a version
 // validation came to admit later is refused until the list names it.
 func TestDialectCheckReadsNamedVersionsOnly(t *testing.T) {
-	for _, version := range []string{"0.1.0-draft", "0.2.0-draft", "0.3.0", "0.5.0"} {
+	for _, version := range []string{"0.1.0-draft", "0.2.0-draft", "0.3.0", "0.5.0", "0.6.0"} {
 		if !readsVersion(version) {
 			t.Fatalf("%s is read", version)
 		}
 	}
-	for _, version := range []string{"0.6.0", "0.4.0", "0.4.0-draft", "", "0.5"} {
+	for _, version := range []string{"0.6.1", "0.7.0", "0.4.0", "0.4.0-draft", "", "0.5"} {
 		if readsVersion(version) {
 			t.Fatalf("%q is not read", version)
 		}
 	}
-	if got := result.SurfaceSpecVersionUnsupportedMessage("The dialect check", "0.6.0", readableVersions()); got != `The dialect check does not read packs declaring specVersion "0.6.0"; it reads Core 0.1.0-draft, 0.2.0-draft, 0.3.0 and 0.5.0 packs.` {
+	if got := result.SurfaceSpecVersionUnsupportedMessage("The dialect check", "0.6.1", readableVersions()); got != `The dialect check does not read packs declaring specVersion "0.6.1"; it reads Core 0.1.0-draft, 0.2.0-draft, 0.3.0, 0.5.0 and 0.6.0 packs.` {
 		t.Fatal(got)
 	}
 }

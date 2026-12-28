@@ -199,3 +199,4 @@ authority, and following it confers no conformance status on anything.
 | [0101](0101-the-resolved-form-request-carries-the-read-kinds-declarations.md) | Carry the read kinds' declarations, as admitted and bound to their pins by digest, in a resolved-form emit request | accepted |
 | [0102](0102-a-go-typed-loader-emitter.md) | Generate a Go typed loader from the read kinds' declarations in a standalone emitter, with secrets typed and read lazily, refusing a shape or a name it cannot render | accepted |
 | [0103](0103-a-typescript-constants-emitter.md) | Generate TypeScript types and read-only constants for each environment from a resolved registry, leaving every secret position out of both | accepted |
+| [0104](0104-admit-core-0-6-0.md) | Admit Core 0.6.0 on Core 0.5.0's rules, base profile, behind the one predicate that carries them; the annotation vocabulary and graphs stay as they are for it | accepted |
