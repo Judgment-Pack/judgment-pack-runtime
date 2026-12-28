@@ -2,7 +2,10 @@
 
 package federation
 
-import "os"
+import (
+	"os"
+	"syscall"
+)
 
 // recordModesChecked: on unix a record directory or file that its group or
 // other users can write is refused.
@@ -27,7 +30,10 @@ func syncDirectory(dir string) error {
 // It is opened before the rename, so that whether the directory can be
 // flushed is known before the file is replaced: a directory that cannot be
 // opened for reading (mode 0300, say) gives an error, and the caller decides
-// what that means for its write.
+// what that means for its write. The open does not wait: a path that is a
+// FIFO, which a plain open for reading would wait on until a writer came,
+// is opened at once, and the caller's write then fails as it does for any
+// path that is not a directory.
 func OpenDirectoryForSync(dir string) (*os.File, error) {
-	return os.Open(dir)
+	return os.OpenFile(dir, os.O_RDONLY|syscall.O_NONBLOCK, 0)
 }
