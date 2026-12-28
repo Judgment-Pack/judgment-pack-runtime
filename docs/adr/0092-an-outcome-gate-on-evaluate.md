@@ -97,6 +97,12 @@ No fact or evidence value appears in either form.
 - The summary replaces its file through a temporary file in the same directory, so a reader never
   sees half a summary.
 - A path that is a symbolic link is refused.
+- The temporary file's bytes are flushed before the rename, and the directory after it where the
+  platform flushes one (not on Windows). The directory is opened for that flush before anything is
+  written. A directory that cannot be opened for it, such as one its owner may write and search but
+  not read, is no reason to refuse the write: the summary is written without the directory flush.
+  A directory flush that fails after the rename is not reported, since the summary is then in place
+  and its bytes flushed. Either way the exit code agrees with the summary on disk.
 - The file is written before the verdict is said on standard error, so a summary that cannot be
   written (exit 2) is never preceded by "pass".
 - A run whose gate arguments are refused still writes an `error` summary (exit 2, `runExitCode` 3,

@@ -392,16 +392,32 @@ type Path struct {
 }
 
 // SourcePaths returns, by source name, the paths a manifest names that are
-// of their form (§3): what a caller reads at each source's commit to give an
-// assembly its bytes. A manifest that is not admitted, or whose form has any
-// fault, names none, so no source file is read for a manifest the assembly
-// refuses; the assembly reports why.
-func SourcePaths(data []byte) map[string][]Path {
+// of their form (§3): what a caller gives an assembly for each source at its
+// commit. refused says that §4 step 1 refuses the manifest on its own bytes:
+// its form has a fault (FED-MANIFEST), or a source names a repository
+// identity not of its form (FED-REPOSITORY). For a statement (statementOf
+// names its source) only that source's repository identity counts, and its
+// absence too, as StatementOf refuses it. A refused manifest's paths are not
+// read: the caller gives only whether each is present, with no bytes, since
+// step 1 reports a path not given (FED-SOURCE-MISSING) beside the manifest's
+// own faults, and no later step runs. So no source file is read for a
+// manifest the assembly, or the statement, refuses. A manifest that is not
+// admitted names no path; the assembly reports why.
+func SourcePaths(data []byte, statementOf string) (paths map[string][]Path, refused bool) {
 	out := map[string][]Path{}
 	collected := &collector{}
 	m := readManifest(data, collected)
-	if m == nil || collected.hasErrors() {
-		return out
+	if m == nil {
+		return out, true
+	}
+	refused = collected.hasErrors()
+	for _, s := range m.sources {
+		switch {
+		case statementOf == "" && s.hasRepository && !validRepository(s.repository):
+			refused = true
+		case statementOf != "" && s.name == statementOf && (!s.hasRepository || !validRepository(s.repository)):
+			refused = true
+		}
 	}
 	for _, s := range m.sources {
 		if s.name == "" {
@@ -420,5 +436,5 @@ func SourcePaths(data []byte) map[string][]Path {
 			out[s.name] = append(out[s.name], Path{Path: p.path, MaxBytes: bound})
 		}
 	}
-	return out
+	return out, refused
 }

@@ -332,7 +332,7 @@ func (s *RecordStore) compareAndSet(registryID string, first *Record, serial int
 		os.Remove(temporary)
 		return "", &RecordError{Path: path, Reason: "the record could not be written"}
 	}
-	if err := SyncDirectory(s.dir); err != nil {
+	if err := syncDirectory(s.dir); err != nil {
 		return "", &RecordError{Path: s.dir, Reason: "the record directory could not be flushed, so the record is not known to be durable"}
 	}
 	if hooks.AfterRename != nil {

@@ -873,7 +873,7 @@ func (a *App) packsTestCommand() *cobra.Command {
 			"With --strength, the run also measures each tested pack's test strength, an EXPERIMENTAL option " +
 			"(ADR-0084): it derives variants of the pack in memory, each one small change to the pack's own " +
 			"declarations (a comparison bound moved one unit, an operator reversed, one member of an all or any " +
-			"dropped, an outcome swapped, an onUnknown changed, and on Core 0.5.0 one entry of a referenced value set " +
+			"dropped, an outcome swapped, an onUnknown changed, and on Core 0.5.0 and 0.6.0 one entry of a referenced value set " +
 			"removed), runs the pack's own matrix against each, and reports each variant as noticed, when some row's " +
 			"result differs from its expectation, or survived, when no row's does. A change that leaves no pack this " +
 			"runtime admits is counted not derivable and never reported as a survivor. A survivor is either a gap in " +

@@ -2,6 +2,51 @@
 
 All notable changes to tagged releases are documented here.
 
+## Unreleased
+
+- **Help, tool and message text names Core 0.6.0 wherever it reads as 0.5.0** (runtime issue
+  498). Each text that listed the Core versions a command reads now lists `0.6.0` beside `0.5.0`:
+  the evaluator's scope, `packs validate` advice, the pack-design analysis refusal, `packs
+  describe --filter` and its severity listing, `spec examples --spec-version`, the graph commands'
+  refusal, `packs diff` and `packs test --strength`, and the MCP guide's
+  `experimental_analyze_pack`, which names the pack's own `specVersion` as `targetSpecVersion`.
+  Text only: no command reads, refuses or reports anything else. The conformance claim in
+  CONFORMANCE.md is unchanged.
+- **Visible: a federation manifest refused on its own bytes has no source file read** (runtime
+  issue 493). For a manifest whose form has a fault (`FED-MANIFEST`), or that names a repository
+  identity not of its form (`FED-REPOSITORY`; for `registry source sign`, only the signed
+  source's), `registry assemble`, `check-index`, `lock write` and `source sign` only look each
+  path up, under the same containment rules, and read none of its bytes. Step 1 still reports
+  each path that is absent as `FED-SOURCE-MISSING` beside the manifest's fault, as registry
+  format `1.1.0` §4 requires. Exit code: a source directory that does not exist now holds none of
+  its paths, so such a manifest exits 1 with that report where v0.54.0 exited 4
+  (`JPS-INPUT-READ`); every other exit code is unchanged.
+- **Visible: a file the runtime replaces is flushed before its rename** (runtime issue 493). The
+  `--gate-summary` file, `registry import --output`, `registry lock write --out`, `registry
+  assemble --registry-out` and `--index-out`, and `registry facts --contract` are written to a
+  temporary file whose bytes are synced before it is renamed into place. The directory is then
+  synced, except on Windows, which offers no directory sync. The directory is opened for that
+  before anything is written. A directory that cannot be opened for it (one its owner may write
+  and search but not read) is written without the directory sync, as v0.54.0 wrote it, and a
+  directory sync that fails after the rename is not reported: the file is in place, so the
+  command succeeds, and a gate summary on disk agrees with the exit code. A file sync that fails
+  before the rename leaves the old file and fails the command as any write failure does. A
+  review found that an earlier form of this change reported a file it had written as not
+  written.
+- **`jpack emit` adds `EMIT-INTERRUPTED` to a response the interrupt's kill cut** (ADR-0098's
+  amendment of 2026-12-28; runtime issue 478). When the run's own kill, sent for the caller's
+  interrupt after the emitter exited 0, cuts what the rest of its process group was writing, a
+  response that does not parse is reported `EMIT-RESPONSE` and `EMIT-INTERRUPTED`, on the last
+  environment as on every other. The exit code is unchanged.
+- **On Windows, the serial record's lock waits on a lock file being held or removed** (runtime
+  issue 503). Creating the lock file waits, within its existing five-second bound, on
+  `ERROR_ACCESS_DENIED` (a delete pending) and `ERROR_SHARING_VIOLATION` as on a file that
+  exists. A contention other than an existing file that lasts past the wait is reported as a lock
+  file that could not be created (`LOCK-SERIAL-STATE`). Other platforms are unchanged.
+- **Release review fixes** for the four entries above: the replaced file's directory handling and
+  the refused manifest's `FED-SOURCE-MISSING` as stated there, the help text listed in the first
+  entry, and a test of a contention that lasts past the lock's wait.
+
 ## 0.54.0 - 2026-12-25
 
 - **Core 0.6.0 is read** (ADR-0104; runtime issue 495). `jpack` admits a pack declaring

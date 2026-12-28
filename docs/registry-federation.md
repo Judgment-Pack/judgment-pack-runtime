@@ -37,6 +37,13 @@ jpack registry check-index --index index.json --federation federation.json \
   name on disk is spelled otherwise (as a case-insensitive filesystem would resolve it), or a
   path that leaves the directory, is a read error; a file that is absent is not given, which the
   assembly reports as `FED-SOURCE-MISSING`.
+- No source file is read for a manifest that step 1 refuses on its own bytes: one whose form has a
+  fault (`FED-MANIFEST`), or that names a repository identity not of its form (`FED-REPOSITORY`;
+  for `registry source sign`, only the signed source's counts). Each path is then only looked up,
+  under the same rules, and the assembly's step 1 reports each one absent as `FED-SOURCE-MISSING`
+  beside the manifest's own fault, since each step reports every diagnostic of its own. A source
+  directory that does not exist then holds none of its paths, and the command exits 1 with that
+  report rather than 4.
 - The known list (the assembled indexes and locks a source's registry must not be one of) has
   no default: give `--known-index FILE` and `--known-lock FILE` for each, or `--no-known` to state
   that it is empty. A known index or lock that cannot be admitted (over its bound, not JSON, or a
@@ -184,7 +191,10 @@ jpack registry lock verify --lock registry.lock.json \
   (`<name>.lock`, exclusively) and waits at most five seconds for one another verifier holds;
   then it reads the record again and applies the serial rule again, writes a temporary file and
   syncs it, renames it over the record, syncs the directory, reads the record back and compares
-  it, and removes its lock file. Only then is the lock accepted.
+  it, and removes its lock file. Only then is the lock accepted. On Windows, a creation refused
+  with access denied (the lock file's delete is pending) or a sharing violation is waited on the
+  same way, within the same five seconds, and one that lasts past them is reported as a lock file
+  that could not be created.
 - A lock file that is still there after the wait is never removed by the runtime, since it cannot
   tell a crashed verifier from a slow one: the verification is `LOCK-SERIAL-STATE`, and standard
   error names the file. Remove it once no verifier is running.
