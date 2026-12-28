@@ -4,6 +4,7 @@ package emit
 
 import (
 	"context"
+	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -158,5 +159,119 @@ func TestTheInterruptIsDecidedByTheWaitStatusAndTheFirstCause(t *testing.T) {
 		if got := interrupted(c.killSent, c.state, c.run); got != c.want {
 			t.Errorf("%s: interrupted %v, want %v", name, got, c.want)
 		}
+	}
+}
+
+// cutByTheKill runs the cut emitter, under environments "all" (one run, the
+// last) or "each" (two, the first of which is cut), with the run's kill sent
+// for an interrupt once the emitter's leader has exited 0 by itself, as exec
+// can send it before Wait has noticed the exit: the kill then ends only the
+// group member that still holds standard output, which has written the start
+// of a response (all of an empty one with whole). Every signal is a FIFO in
+// the repository, read or written to its end; nothing is killed but the
+// emitter's group, by the run.
+func cutByTheKill(t *testing.T, environments string, whole bool) *Report {
+	t.Helper()
+	root := testRepo(t)
+	for _, name := range []string{"ready.fifo", "exit.fifo", "gone.fifo"} {
+		if err := syscall.Mkfifo(filepath.Join(root, name), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	kills := 0
+	saved := beforeKill
+	beforeKill = func() {
+		kills++
+		if kills > 1 {
+			return
+		}
+		// The leader exits 0 once its FIFO is closed; the member opens its
+		// own once the leader has exited. The bound only keeps a failing
+		// emitter from holding the test.
+		done := make(chan error, 1)
+		go func() {
+			exit, err := os.OpenFile(filepath.Join(root, "exit.fifo"), os.O_WRONLY, 0)
+			if err != nil {
+				done <- err
+				return
+			}
+			exit.Close()
+			gone, err := os.Open(filepath.Join(root, "gone.fifo"))
+			if err != nil {
+				done <- err
+				return
+			}
+			_, err = io.ReadAll(gone)
+			gone.Close()
+			done <- err
+		}()
+		select {
+		case err := <-done:
+			if err != nil {
+				t.Error(err)
+			}
+		case <-time.After(30 * time.Second):
+			t.Error("the emitter's leader did not exit at the interrupt")
+		}
+	}
+	t.Cleanup(func() { beforeKill = saved })
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	go func() {
+		// The leader writes the pids here once the member has written.
+		if ready, err := os.Open(filepath.Join(root, "ready.fifo")); err == nil {
+			_, _ = io.ReadAll(ready)
+			ready.Close()
+		}
+		cancel() // as an interrupt to jpack does
+	}()
+	mode := []string{"cut", "exit.fifo", "gone.fifo", "ready.fifo"}
+	if whole {
+		mode = append(mode, "whole")
+	}
+	m := mustManifest(t, manifestDoc(mode, map[string]any{"environments": environments}))
+	report := Emit(ctx, m, nil, Inputs{Registry: testRegistry(t)}, Options{Root: root, Timeout: time.Minute})
+	if kills != 1 || len(report.Runs) != 1 {
+		t.Fatalf("kills %d, report: %s", kills, reportJSON(t, report))
+	}
+	return report
+}
+
+// On the last environment, a response the run's own kill cut, sent for an
+// interrupt once the emitter's leader had exited 0 by itself, is refused with
+// EMIT-INTERRUPTED as well as the EMIT-RESPONSE of what was read, as on an
+// earlier environment (#478).
+func TestAResponseCutByTheInterruptsKillOnTheLastEnvironmentIsInterrupted(t *testing.T) {
+	report := cutByTheKill(t, "all", false)
+	if report.Outcome != OutcomeNotWritten || report.Exit() != ExitNotDone || !slices.Equal(codes(report.Diagnostics), []string{"EMIT-INTERRUPTED@/command", "EMIT-RESPONSE@"}) {
+		t.Fatalf("report: %s", reportJSON(t, report))
+	}
+}
+
+// On an earlier environment the same cut is reported as it was: the
+// response's EMIT-RESPONSE, and EMIT-INTERRUPTED once; the next environment
+// does not run.
+func TestAResponseCutByTheInterruptsKillOnAnEarlierEnvironmentIsInterrupted(t *testing.T) {
+	report := cutByTheKill(t, "each", false)
+	if report.Outcome != OutcomeNotWritten || !slices.Equal(codes(report.Diagnostics), []string{"EMIT-INTERRUPTED@/command", "EMIT-RESPONSE@"}) {
+		t.Fatalf("report: %s", reportJSON(t, report))
+	}
+}
+
+// A whole response, read though the interrupt's kill ended what the leader
+// left in its group, is kept: the run is refused with EMIT-INTERRUPTED alone,
+// before its write.
+func TestAWholeResponseBeforeTheInterruptsKillIsKept(t *testing.T) {
+	report := cutByTheKill(t, "all", true)
+	if report.Outcome != OutcomeNotWritten || report.Runs[0].ResponseDigest == "" || !slices.Equal(codes(report.Diagnostics), []string{"EMIT-INTERRUPTED@/command"}) {
+		t.Fatalf("report: %s", reportJSON(t, report))
+	}
+}
+
+// A response that does not parse, with no interrupt, is EMIT-RESPONSE alone.
+func TestACutResponseWithNoInterruptIsAResponseFailure(t *testing.T) {
+	report := echoHost(t, testRepo(t), `{"emitResponseVersion":"1.0.0","files":[`, false, nil)
+	if report.Outcome != OutcomeNotWritten || !slices.Equal(codes(report.Diagnostics), []string{"EMIT-RESPONSE@"}) {
+		t.Fatalf("report: %s", reportJSON(t, report))
 	}
 }
