@@ -232,3 +232,21 @@ func TestManifestSourceNames(t *testing.T) {
 	_, got = readTestManifest(t, encode(t, testManifest([]string{"dev"}, standardSource("one"), two)))
 	expectFound(t, got, "FED-MANIFEST federation /sources/1/role")
 }
+
+// SourcePaths names the paths of an admitted manifest and none of a manifest
+// whose form has any fault, so a caller reads no source file for a manifest the
+// assembly refuses.
+func TestSourcePathsNamesNoneForARefusedManifest(t *testing.T) {
+	good := testManifest([]string{"dev"}, standardSource("standard", "kinds/a.json"))
+	if got := SourcePaths(encode(t, good)); len(got["standard"]) != 2 {
+		t.Fatalf("an admitted manifest names its paths: %v", got)
+	}
+	bad := testManifest([]string{"dev"}, standardSource("standard", "kinds/a.json"))
+	bad["unexpected"] = true
+	if got := SourcePaths(encode(t, bad)); len(got) != 0 {
+		t.Fatalf("a manifest with a form fault names no path: %v", got)
+	}
+	if got := SourcePaths([]byte("{")); len(got) != 0 {
+		t.Fatalf("a manifest that is not admitted names no path: %v", got)
+	}
+}
