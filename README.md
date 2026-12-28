@@ -1559,19 +1559,19 @@ convention and adds no Core conformance claim.
 
 The two evaluator-using advisory surfaces outside that version claim are
 `jpack experimental analyze-pack` and `experimental_analyze_pack`. They evaluate
-only Core `0.3.0` base inputs, and Core `0.5.0` base inputs as their evaluation form, for
+only Core `0.3.0` base inputs, and Core `0.5.0` and `0.6.0` base inputs as their evaluation form, for
 optional authoring advice. Their inventory is
 guarded separately from the twelve surfaces serving inputs under the recorded claim
 and from static fact advice, which does not evaluate conditions.
 
 `jpack experimental analyze-pack pack.json --domain domain.json` returns optional
-Draft RFC 0027 advice for actual Core `0.3.0` base packs, and for Core `0.5.0` base packs
+Draft RFC 0027 advice for actual Core `0.3.0` base packs, and for Core `0.5.0` and `0.6.0` base packs
 read as their evaluation form (Core §8.5), the one root evaluation reads: each value-set reference
 is analysed as its inline array, and annotations and set descriptions, which are inert, take no
 part. The report's `targetSpecVersion` is the pack's own `specVersion` and `packDigest` binds its
 exact bytes, so two packs that differ only in annotations get reports that differ only in that
 digest. Source pointers name rules, exceptions and the other entities, which sit at the same place
-in both forms. A `0.5.0` pack that evaluation refuses is refused with `pack-unsupported`, and the
+in both forms. A `0.5.0` or `0.6.0` pack that evaluation refuses is refused with `pack-unsupported`, and the
 message names the Core class, evaluation's code and Core's first diagnostic code; `spec validate`
 reports the rest ([ADR-0089](docs/adr/0089-analyze-core-0-5-0-packs-as-their-evaluation-form.md)).
 Bytes the carrier refuses (JSON that does not decode, a duplicate member name, a lone surrogate)

@@ -41,7 +41,7 @@ func Refuse(code string) *Refusal {
 }
 
 // refusePack refuses a pack the evaluator's admission refuses, with the code
-// Draft RFC 0027 gives an inadmissible pack. A Core 0.5.0 pack's refusal also
+// Draft RFC 0027 gives an inadmissible pack. A Core 0.5.0 or 0.6.0 pack's refusal also
 // names the Core §8.4 class, the code evaluation reports for it and, for a
 // pack that is not conformant, the code of Core's first diagnostic -- for a
 // structural or semantic fault in an annotation, a value set or a reference
@@ -57,7 +57,7 @@ func refusePack(version string, failure *evaluation.Failure) *Refusal {
 	if !result.HasCore050Rules(version) || failure.Class == "" {
 		return refusal
 	}
-	refusal.Message += " Evaluation refuses this Core 0.5.0 pack: " + failure.Class + " (" + failure.Code + ")"
+	refusal.Message += " Evaluation refuses this Core " + version + " pack: " + failure.Class + " (" + failure.Code + ")"
 	if code := firstDiagnosticCode(failure.Message); code != "" {
 		refusal.Message += ", first diagnostic " + code
 	}
@@ -348,7 +348,7 @@ func Analyze(engine *evaluation.Engine, packBytes, domainBytes []byte, options O
 	if refusal != nil {
 		return nil, refusal
 	}
-	// Core 0.3.0 and Core 0.5.0, base profile only. A 0.5.0 pack is analysed as
+	// Core 0.3.0, Core 0.5.0 and Core 0.6.0, base profile only. A 0.5.0 or 0.6.0 pack is analysed as
 	// its evaluation form EF(P) (Core §8.5), which holds only Core 0.3.0
 	// constructs: the sets are gone, each reference is its inline array and the
 	// annotations are removed (§11, "Migrating down"). Every entity read below and

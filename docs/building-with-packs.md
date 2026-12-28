@@ -944,7 +944,7 @@ maintainer as the Spec, so it is not an independent implementation of it.
 Beside a pack whose document validates, `packs validate` also carries, as the entry's
 `advisories`, the advice `spec validate` reports for the same bytes — the non-normative
 `JPS-RULES-OVERLAP` warnings for two rules that can both match with different outcomes, under Core
-`0.3.0` and `0.5.0` — and prints each as an `advice:` line; advice is not a check and moves no exit
+`0.3.0`, `0.5.0` and `0.6.0` — and prints each as an `advice:` line; advice is not a check and moves no exit
 code (ADR-0081). A gate that wants advice to fail the run adds `--fail-on-advisory`: each pack's
 checks then end with an `advisories` check, failed for a pack that draws any advice, the
 vocabulary's included, a `not-excluded` advisory included (unlike `spec test-conformance --strict`, which fails only an exact

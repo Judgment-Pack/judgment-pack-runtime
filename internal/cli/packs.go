@@ -784,7 +784,7 @@ func (a *App) packsValidateCommand() *cobra.Command {
 			"validate does not apply it. The entry's vocabulary member states the version applied, the result and " +
 			"each finding, and carries the vocabulary's JPS-VOCABULARY-SEVERITY-IDENTIFIER advice. Beside a " +
 			"pack whose document check passed, the advice spec validate reports for the same bytes -- the " +
-			"non-normative JPS-RULES-OVERLAP warnings of Core 0.3.0 and 0.5.0 -- is carried as the entry's " +
+			"non-normative JPS-RULES-OVERLAP warnings of Core 0.3.0, 0.5.0 and 0.6.0 -- is carried as the entry's " +
 			"advisories, and moves no status and no exit code (ADR-0081), unless --fail-on-advisory is given: then " +
 			"every selected pack's checks end with an advisories check, failed for a pack that draws any advice, " +
 			"the vocabulary's included, " +
