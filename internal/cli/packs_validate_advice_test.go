@@ -137,7 +137,7 @@ func TestFailOnAdvisoryFailsAPackThatDrawsAdvice(t *testing.T) {
 			want, status = result.PackCheckPassed, "valid"
 		case "plain":
 			want, status = result.PackCheckSkipped, "valid"
-			if !strings.Contains(last.Detail, "Core 0.3.0 and 0.5.0 packs only") {
+			if !strings.Contains(last.Detail, "Core 0.3.0, 0.5.0 and 0.6.0 packs only") {
 				t.Fatalf("the skip says why: %+v", last)
 			}
 		default:

@@ -151,8 +151,8 @@ The preflight order is also §8.4's error precedence — `pack-not-conformant`, 
 `unsupported-required-extension`, `resource-exhaustion` — so the first failure encountered is the one
 reported, and an input error is never overtaken by a result. Every surface reports the byte limit
 inside that preflight rather than at the read, so an oversized input is classed and ordered like any
-other preflight condition. Pack-aware operations select `0.2.0-draft`, `0.3.0` or `0.5.0`
-from the exact pack declaration (ADR-0063, ADR-0077). A `0.5.0` pack's evaluation form (Core §8.5) — annotations removed, each value-set reference
+other preflight condition. Pack-aware operations select `0.2.0-draft`, `0.3.0`, `0.5.0` or `0.6.0`
+from the exact pack declaration (ADR-0063, ADR-0077, ADR-0104). A `0.5.0` or `0.6.0` pack's evaluation form (Core §8.5) — annotations removed, each value-set reference
 replaced in place by the named set's values, `valueSets` dropped — is made once, in the pack half
 of admission (`evaluationForm` in `internal/evaluation`, over `internal/evalform`), after
 validation and before any facts are read; the evaluator reads only that form, while the admission
@@ -289,7 +289,7 @@ share the existing eight-slot/five-minute pager with raw exports; immutable
 answers bind configured-project authority and reject cross-kind cursors.
 
 The optional `internal/packadvice` authoring analyzer rehearses explicit finite Core
-0.3.0 domains, and Core 0.5.0 ones over the evaluation form the evaluator's admission makes
+0.3.0 domains, and Core 0.5.0 and 0.6.0 ones over the evaluation form the evaluator's admission makes
 (ADR-0089), through the real evaluator, sharing schema-exact proof-scoped reports
 and bounded refusals between CLI and MCP. It changes no evaluation or strict gate;
 [ADR-0068](adr/0068-finite-domain-pack-design-advice.md) records its limits and
