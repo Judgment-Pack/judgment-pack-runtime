@@ -209,6 +209,28 @@ func TestRegistrySourceSignWritesTheRowsSignatures(t *testing.T) {
 	}
 }
 
+// A statement is refused only by its own source's repository identity: with
+// the other source's not of its form, the statement of the source whose
+// identity is of its form reads that source and is signed, and the statement
+// of the other is refused at step 1 with nothing written.
+func TestRegistrySourceSignJudgesItsOwnRepository(t *testing.T) {
+	skipWhereKeysCannotSign(t)
+	key, public := registryKeyFiles(t, registryTestSeeds[0], registryTestPublic(t, registryTestSeeds[0]))
+	output := filepath.Join(t.TempDir(), "standard.sig.json")
+	code, stdout, stderr := runSigning(t, append(sourceSignArguments(t, "assemble-repository-userinfo", "standard"), "--key", key, "--public-key", public, "--output", output))
+	if code != 0 || !strings.Contains(stdout, `"sourceDigest":"sha256:`) {
+		t.Fatalf("standard: exit %d stdout %q stderr %q", code, stdout, stderr)
+	}
+	refused := filepath.Join(t.TempDir(), "billing.sig.json")
+	code, stdout, stderr = runSigning(t, append(sourceSignArguments(t, "assemble-repository-userinfo", "billing"), "--key", key, "--public-key", public, "--output", refused))
+	if code != 1 || !strings.Contains(stdout, `"FED-REPOSITORY"`) || strings.Contains(stdout, `"FED-SOURCE-MISSING"`) {
+		t.Fatalf("billing: exit %d stdout %q stderr %q", code, stdout, stderr)
+	}
+	if _, err := os.Lstat(refused); !errors.Is(err, fs.ErrNotExist) {
+		t.Error("a refused statement was signed")
+	}
+}
+
 // A seed file another user could read, one that is not a regular file, one
 // named through a link, and a seed whose public key is not the one named are
 // each refused before anything is signed, and nothing names the seed or a

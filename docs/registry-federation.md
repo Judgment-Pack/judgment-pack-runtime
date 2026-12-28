@@ -37,6 +37,13 @@ jpack registry check-index --index index.json --federation federation.json \
   name on disk is spelled otherwise (as a case-insensitive filesystem would resolve it), or a
   path that leaves the directory, is a read error; a file that is absent is not given, which the
   assembly reports as `FED-SOURCE-MISSING`.
+- No source file is read for a manifest that step 1 refuses on its own bytes: one whose form has a
+  fault (`FED-MANIFEST`), or that names a repository identity not of its form (`FED-REPOSITORY`;
+  for `registry source sign`, only the signed source's counts). Each path is then only looked up,
+  under the same rules, and the assembly's step 1 reports each one absent as `FED-SOURCE-MISSING`
+  beside the manifest's own fault, since each step reports every diagnostic of its own. A source
+  directory that does not exist then holds none of its paths, and the command exits 1 with that
+  report rather than 4.
 - The known list (the assembled indexes and locks a source's registry must not be one of) has
   no default: give `--known-index FILE` and `--known-lock FILE` for each, or `--no-known` to state
   that it is empty. A known index or lock that cannot be admitted (over its bound, not JSON, or a

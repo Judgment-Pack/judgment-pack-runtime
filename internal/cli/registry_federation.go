@@ -25,6 +25,9 @@ type federationInputs struct {
 	knownLocks  []string
 	noKnown     bool
 	description string
+	// statementOf is the source a statement is made of (registry source
+	// sign), empty for an assembly: what SourcePaths judges a refusal by.
+	statementOf string
 }
 
 func (f *federationInputs) register(command *cobra.Command) {
@@ -153,7 +156,10 @@ func (a *App) federationDocument(name, path string, limit int, what string) (reg
 // federationInput reads the inputs of an assembly. Each source's paths are
 // read under its directory, contained in it: a path that leaves it, a link
 // in any of its components, or a component spelled otherwise on disk, is a
-// read error, and a path that is absent is not given.
+// read error, and a path that is absent is not given. For a manifest step 1
+// refuses on its own bytes no source file is read: each path is only looked
+// up, under the same rules, and given with no bytes when present, and a
+// source directory that does not exist holds none of its paths.
 func (a *App) federationInput(name string, inputs *federationInputs, index string) (federation.Input, error) {
 	usage := func(message string) (federation.Input, error) {
 		return federation.Input{}, a.operational(name, "json", result.ExitInvocation, "JPS-INVOCATION-INPUT", message)
@@ -224,19 +230,23 @@ func (a *App) federationInput(name string, inputs *federationInputs, index strin
 	if in.Known.Locks, err = known(inputs.knownLocks, federation.MaxLockBytes, "known lock"); err != nil {
 		return federation.Input{}, err
 	}
-	paths := map[string][]federation.Path{}
+	paths, refused := map[string][]federation.Path{}, false
 	if !manifest.Oversize {
-		paths = federation.SourcePaths(manifest.Data)
+		paths, refused = federation.SourcePaths(manifest.Data, inputs.statementOf)
 	}
 	for sourceName, s := range sources {
 		files := map[string]registry.Document{}
 		if wanted := paths[sourceName]; len(wanted) > 0 {
 			root, err := fssecure.OpenRoot(s.dir)
-			if err != nil {
+			switch {
+			case err != nil && refused && errors.Is(err, fs.ErrNotExist):
+				// No path of a directory that does not exist is present.
+				wanted = nil
+			case err != nil:
 				return federation.Input{}, a.operational(name, "json", result.ExitIO, "JPS-INPUT-READ", "A source's directory could not be opened.")
 			}
 			for _, p := range wanted {
-				document, present, err := readContained(root, p)
+				document, present, err := readContained(root, p, !refused)
 				if err != nil {
 					root.Close()
 					return federation.Input{}, a.operational(name, "json", result.ExitIO, "JPS-INPUT-READ", "A source's path could not be read as one bounded regular file inside its directory.")
@@ -245,7 +255,9 @@ func (a *App) federationInput(name string, inputs *federationInputs, index strin
 					files[p.Path] = document
 				}
 			}
-			root.Close()
+			if root != nil {
+				root.Close()
+			}
 		}
 		in.Sources[sourceName] = federation.SourceInput{Commit: s.commit, Files: files}
 	}
@@ -254,8 +266,10 @@ func (a *App) federationInput(name string, inputs *federationInputs, index strin
 
 // readContained reads one path of a source under its directory. A link or
 // junction in any component, or a component not spelled as on disk, is a
-// read error; an absent file is not given.
-func readContained(root *fssecure.Root, p federation.Path) (registry.Document, bool, error) {
+// read error; an absent file is not given. With read false the file is
+// opened, under the same rules, and closed with none of its bytes read: a
+// present file is given with no bytes.
+func readContained(root *fssecure.Root, p federation.Path, read bool) (registry.Document, bool, error) {
 	file, err := root.OpenExact(p.Path)
 	if errors.Is(err, fs.ErrNotExist) {
 		return registry.Document{}, false, nil
@@ -264,6 +278,9 @@ func readContained(root *fssecure.Root, p federation.Path) (registry.Document, b
 		return registry.Document{}, false, err
 	}
 	defer file.Close()
+	if !read {
+		return registry.Document{}, true, nil
+	}
 	data, err := readBounded(file, int64(p.MaxBytes))
 	switch {
 	case errors.Is(err, fssecure.ErrTooLarge):

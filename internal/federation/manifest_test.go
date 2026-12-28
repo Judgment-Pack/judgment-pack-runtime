@@ -233,20 +233,33 @@ func TestManifestSourceNames(t *testing.T) {
 	expectFound(t, got, "FED-MANIFEST federation /sources/1/role")
 }
 
-// SourcePaths names the paths of an admitted manifest and none of a manifest
-// whose form has any fault, so a caller reads no source file for a manifest the
-// assembly refuses.
-func TestSourcePathsNamesNoneForARefusedManifest(t *testing.T) {
-	good := testManifest([]string{"dev"}, standardSource("standard", "kinds/a.json"))
-	if got := SourcePaths(encode(t, good)); len(got["standard"]) != 2 {
-		t.Fatalf("an admitted manifest names its paths: %v", got)
+// SourcePaths names the paths of an admitted manifest to be read, and says a
+// manifest that step 1 refuses on its own bytes is refused, so a caller reads
+// none of its source files and gives only whether each path is present. For
+// an assembly a repository identity not of its form in any source refuses
+// it; for a statement only the stated source's.
+func TestSourcePathsSaysWhichManifestIsRefused(t *testing.T) {
+	good := testManifest([]string{"dev"}, repositorySource("billing"), standardSource("standard", "kinds/a.json"))
+	if got, refused := SourcePaths(encode(t, good), ""); len(got["standard"]) != 2 || len(got["billing"]) != 1 || refused {
+		t.Fatalf("an admitted manifest names its paths to be read: %v, refused %v", got, refused)
 	}
 	bad := testManifest([]string{"dev"}, standardSource("standard", "kinds/a.json"))
 	bad["unexpected"] = true
-	if got := SourcePaths(encode(t, bad)); len(got) != 0 {
-		t.Fatalf("a manifest with a form fault names no path: %v", got)
+	if got, refused := SourcePaths(encode(t, bad), ""); len(got["standard"]) != 2 || !refused {
+		t.Fatalf("a manifest with a form fault is refused and names its paths for their presence: %v, refused %v", got, refused)
 	}
-	if got := SourcePaths([]byte("{")); len(got) != 0 {
-		t.Fatalf("a manifest that is not admitted names no path: %v", got)
+	userinfo := repositorySource("billing")
+	userinfo["repository"] = "https://user@example.invalid/scm/billing"
+	withUserinfo := encode(t, testManifest([]string{"dev"}, userinfo, standardSource("standard")))
+	for _, c := range []struct {
+		statementOf string
+		refused     bool
+	}{{"", true}, {"billing", true}, {"standard", false}} {
+		if got, refused := SourcePaths(withUserinfo, c.statementOf); refused != c.refused || len(got["standard"]) != 1 {
+			t.Errorf("a repository identity with userinfo, statement of %q: %v, refused %v, want %v", c.statementOf, got, refused, c.refused)
+		}
+	}
+	if got, refused := SourcePaths([]byte("{"), ""); len(got) != 0 || !refused {
+		t.Fatalf("a manifest that is not admitted names no path: %v, refused %v", got, refused)
 	}
 }
