@@ -464,3 +464,22 @@ func TestRegistryKnownLimitReadsNoSource(t *testing.T) {
 		})
 	}
 }
+
+// TestRegistryAssembleRefusedManifestReadsNoSource: a manifest whose form is
+// refused is reported FED-MANIFEST without any file it names being read, so a
+// source directory that does not exist is no input error.
+func TestRegistryAssembleRefusedManifestReadsNoSource(t *testing.T) {
+	r := federationRowNamed(t, "assembler", "assemble-layer-role")
+	args := federationArguments(t, r)
+	absent := t.TempDir()
+	for i := 0; i+1 < len(args); i++ {
+		if args[i] == "--source" {
+			parts := strings.SplitN(args[i+1], "=", 3)
+			args[i+1] = parts[0] + "=" + parts[1] + "=" + filepath.Join(absent, "source-"+parts[0])
+		}
+	}
+	code, stdout, _ := runTest(t, append([]string{"registry", "assemble"}, args...), "")
+	if code != 1 || !strings.Contains(stdout, `"FED-MANIFEST"`) || strings.Contains(stdout, `"FED-SOURCE-MISSING"`) {
+		t.Fatalf("exit=%d, want 1 with FED-MANIFEST alone; stdout=%q", code, stdout)
+	}
+}

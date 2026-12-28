@@ -14,6 +14,7 @@ import (
 	"strings"
 
 	"github.com/Judgment-Pack/judgment-pack-runtime/internal/display"
+	"github.com/Judgment-Pack/judgment-pack-runtime/internal/federation"
 	"github.com/Judgment-Pack/judgment-pack-runtime/internal/fssecure"
 	"github.com/Judgment-Pack/judgment-pack-runtime/internal/result"
 )
@@ -353,7 +354,10 @@ func (a *App) writeGateSummary(g *gate, verdict string, code, runCode int) bool 
 }
 
 // replaceFile replaces path with data through a temporary file in the same
-// directory, refusing a path that is a symbolic link or junction.
+// directory, refusing a path that is a symbolic link or junction. The
+// temporary file's bytes are flushed before the rename and the directory after
+// it, where the platform flushes one, so a power loss leaves the old file or
+// the whole new one and not a rename without its data.
 func replaceFile(path string, data []byte) error {
 	if info, err := os.Lstat(path); err == nil && fssecure.LinkLike(info) {
 		return errors.New("the summary path is a symbolic link or junction")
@@ -372,10 +376,17 @@ func replaceFile(path string, data []byte) error {
 		temporary.Close()
 		return err
 	}
+	if err := temporary.Sync(); err != nil {
+		temporary.Close()
+		return err
+	}
 	if err := temporary.Close(); err != nil {
 		return err
 	}
-	return os.Rename(name, path)
+	if err := os.Rename(name, path); err != nil {
+		return err
+	}
+	return federation.SyncDirectory(filepath.Dir(path))
 }
 
 // refusedGateSummary writes the summary of a gate whose own arguments were
