@@ -4,7 +4,6 @@ package emit
 
 import (
 	"context"
-	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -167,9 +166,10 @@ func TestTheInterruptIsDecidedByTheWaitStatusAndTheFirstCause(t *testing.T) {
 // for an interrupt once the emitter's leader has exited 0 by itself, as exec
 // can send it before Wait has noticed the exit: the kill then ends only the
 // group member that still holds standard output, which has written the start
-// of a response (all of an empty one with whole). Every signal is a FIFO in
-// the repository, read or written to its end; nothing is killed but the
-// emitter's group, by the run.
+// of a response (all of an empty one with whole). Each step is told by a
+// FIFO in the repository that one side holds (emittest.Hold) and the other
+// awaits (emittest.AwaitHold), held until the awaiting side is past it;
+// nothing is killed but the emitter's group, by the run.
 func cutByTheKill(t *testing.T, environments string, whole bool) *Report {
 	t.Helper()
 	root := testRepo(t)
@@ -185,26 +185,18 @@ func cutByTheKill(t *testing.T, environments string, whole bool) *Report {
 		if kills > 1 {
 			return
 		}
-		// The leader exits 0 once its FIFO is closed; the member opens its
-		// own once the leader has exited. The bound only keeps a failing
-		// emitter from holding the test.
+		// The leader exits 0 once exit.fifo is held, which it stays until
+		// the member holds gone.fifo, as it does once the leader has
+		// exited. The bound only keeps a failing emitter from holding the
+		// test.
+		exit, err := emittest.Hold(filepath.Join(root, "exit.fifo"))
+		if err != nil {
+			t.Error(err)
+			return
+		}
+		defer exit.Close()
 		done := make(chan error, 1)
-		go func() {
-			exit, err := os.OpenFile(filepath.Join(root, "exit.fifo"), os.O_WRONLY, 0)
-			if err != nil {
-				done <- err
-				return
-			}
-			exit.Close()
-			gone, err := os.Open(filepath.Join(root, "gone.fifo"))
-			if err != nil {
-				done <- err
-				return
-			}
-			_, err = io.ReadAll(gone)
-			gone.Close()
-			done <- err
-		}()
+		go func() { done <- emittest.AwaitHold(filepath.Join(root, "gone.fifo")) }()
 		select {
 		case err := <-done:
 			if err != nil {
@@ -218,11 +210,9 @@ func cutByTheKill(t *testing.T, environments string, whole bool) *Report {
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 	go func() {
-		// The leader writes the pids here once the member has written.
-		if ready, err := os.Open(filepath.Join(root, "ready.fifo")); err == nil {
-			_, _ = io.ReadAll(ready)
-			ready.Close()
-		}
+		// The leader holds this until it exits, from once the member has
+		// written.
+		_ = emittest.AwaitHold(filepath.Join(root, "ready.fifo"))
 		cancel() // as an interrupt to jpack does
 	}()
 	mode := []string{"cut", "exit.fifo", "gone.fifo", "ready.fifo"}
@@ -265,6 +255,40 @@ func TestAWholeResponseBeforeTheInterruptsKillIsKept(t *testing.T) {
 	report := cutByTheKill(t, "all", true)
 	if report.Outcome != OutcomeNotWritten || report.Runs[0].ResponseDigest == "" || !slices.Equal(codes(report.Diagnostics), []string{"EMIT-INTERRUPTED@/command"}) {
 		t.Fatalf("report: %s", reportJSON(t, report))
+	}
+}
+
+// A FIFO that is held tells its step to a side whose open comes after the
+// holder's, and to one whose open is made again, as a blocked open is when
+// a signal reaches it as its partner wakes it, on macOS (#508): each such
+// open returns while the FIFO is held.
+func TestAHeldFIFOIsSeenByAnOpenMadeAfterIt(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "step.fifo")
+	if err := syscall.Mkfifo(path, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	held, err := emittest.Hold(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer held.Close()
+	done := make(chan error, 1)
+	go func() {
+		for range 2 {
+			if err := emittest.AwaitHold(path); err != nil {
+				done <- err
+				return
+			}
+		}
+		done <- nil
+	}()
+	select {
+	case err := <-done:
+		if err != nil {
+			t.Fatal(err)
+		}
+	case <-time.After(10 * time.Second):
+		t.Fatal("an open made after the FIFO was held did not return")
 	}
 }
 

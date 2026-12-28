@@ -19,6 +19,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"syscall"
 	"testing"
 	"time"
 )
@@ -79,16 +80,16 @@ func Link(dir, name string) error {
 //	                   end; PIDFILE holds the emitter's pid, the child's pid
 //	                   and HOME, a line each
 //	home-writer-child  write into HOME without end
-//	cut EXIT GONE PIDFILE [whole]
+//	cut EXIT GONE READY [whole]
 //	                   start a child (cut-member GONE [whole]) that shares standard
-//	                   output, write both pids to PIDFILE once the child has
+//	                   output, hold the FIFO READY (Hold) once the child has
 //	                   written the start of a response, then exit 0 once the
-//	                   FIFO EXIT, opened for reading, is closed by its writer
+//	                   FIFO EXIT is held (AwaitHold)
 //	cut-member GONE [whole]
 //	                   write the start of a response (all of an empty one
 //	                   with whole) and a byte to standard error, read
-//	                   descriptor 3 to its end (the leader's exit), open the FIFO GONE
-//	                   for writing and close it, then sleep
+//	                   descriptor 3 to its end (the leader's exit), hold the
+//	                   FIFO GONE, then sleep
 //
 // For the conformance harness's checks:
 //
@@ -288,16 +289,16 @@ func Main(args []string) int {
 		if _, err := ready.Read(make([]byte, 1)); err != nil {
 			return 70
 		}
-		if err := os.WriteFile(args[3], []byte(fmt.Sprintf("%d %d\n", os.Getpid(), child.Process.Pid)), 0o600); err != nil {
-			return 73
-		}
-		exit, err := os.Open(args[1])
+		written, err := Hold(args[3])
 		if err != nil {
 			return 66
 		}
-		_, _ = io.ReadAll(exit)
-		// Held open until this process exits, which closes it.
+		if err := AwaitHold(args[1]); err != nil {
+			return 66
+		}
+		// Held open until this process exits, which closes them.
 		runtime.KeepAlive(held)
+		runtime.KeepAlive(written)
 		return 0
 	case "cut-member":
 		response := `{"emitResponseVersion":"1.0.0","files":[`
@@ -311,12 +312,12 @@ func Main(args []string) int {
 			return 74
 		}
 		_, _ = io.ReadAll(os.NewFile(3, "leader"))
-		gone, err := os.OpenFile(args[1], os.O_WRONLY, 0)
+		gone, err := Hold(args[1])
 		if err != nil {
 			return 66
 		}
-		gone.Close()
 		time.Sleep(time.Hour)
+		runtime.KeepAlive(gone)
 		return 0
 	case "tz":
 		return answer(map[string]any{"path": args[1], "text": "TZ=" + os.Getenv("TZ") + "\n"})
@@ -358,6 +359,33 @@ func Main(args []string) int {
 		return answer()
 	}
 	return 64
+}
+
+// Hold opens the FIFO at path for reading without waiting for a writer
+// (O_NONBLOCK), and so holds it until the file is closed or this process
+// exits. Holding a FIFO is how one process tells another that a step is
+// done: AwaitHold, in the other, returns once it is held, however late its
+// open comes and however often it is made.
+//
+// A step is not told by a writer that opens a FIFO and closes it at once,
+// which the other side, blocked in its open for reading, sees as a writer
+// that came: that open can be made again after the writer has gone. On
+// macOS a blocked FIFO open that a signal reaches as its partner wakes it is
+// undone and restarted, and the restarted open then waits for a partner
+// that does not come (#508). A Go process takes signals at any time; a
+// child's exit (SIGCHLD) is one.
+func Hold(path string) (*os.File, error) {
+	return os.OpenFile(path, os.O_RDONLY|syscall.O_NONBLOCK, 0)
+}
+
+// AwaitHold waits until the FIFO at path is held (Hold): it opens the FIFO
+// for writing, which returns once a reader has it open, and closes it.
+func AwaitHold(path string) error {
+	file, err := os.OpenFile(path, os.O_WRONLY, 0)
+	if err != nil {
+		return err
+	}
+	return file.Close()
 }
 
 // firstReference is the first secret reference in a request's text: from
