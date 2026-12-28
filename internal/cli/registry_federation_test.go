@@ -11,6 +11,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/Judgment-Pack/judgment-pack-runtime/internal/federation"
+	"github.com/Judgment-Pack/judgment-pack-runtime/internal/fssecure"
 	"github.com/Judgment-Pack/judgment-pack-runtime/internal/jcs"
 )
 
@@ -465,21 +467,52 @@ func TestRegistryKnownLimitReadsNoSource(t *testing.T) {
 	}
 }
 
-// TestRegistryAssembleRefusedManifestReadsNoSource: a manifest whose form is
-// refused is reported FED-MANIFEST without any file it names being read, so a
-// source directory that does not exist is no input error.
+// TestRegistryAssembleRefusedManifestReadsNoSource: a manifest step 1 refuses
+// on its own bytes, by its form (FED-MANIFEST) or a repository identity not of
+// its form (FED-REPOSITORY), has none of its source files read. A source
+// directory that does not exist is then no input error: none of its paths is
+// present, and step 1 reports each FED-SOURCE-MISSING beside the manifest's
+// fault, since each step reports every diagnostic of its own (§4).
 func TestRegistryAssembleRefusedManifestReadsNoSource(t *testing.T) {
-	r := federationRowNamed(t, "assembler", "assemble-layer-role")
-	args := federationArguments(t, r)
-	absent := t.TempDir()
-	for i := 0; i+1 < len(args); i++ {
-		if args[i] == "--source" {
-			parts := strings.SplitN(args[i+1], "=", 3)
-			args[i+1] = parts[0] + "=" + parts[1] + "=" + filepath.Join(absent, "source-"+parts[0])
-		}
+	for row, fault := range map[string]string{"assemble-layer-role": "FED-MANIFEST", "assemble-repository-userinfo": "FED-REPOSITORY"} {
+		t.Run(row, func(t *testing.T) {
+			r := federationRowNamed(t, "assembler", row)
+			args := federationArguments(t, r)
+			absent := t.TempDir()
+			for i := 0; i+1 < len(args); i++ {
+				if args[i] == "--source" {
+					parts := strings.SplitN(args[i+1], "=", 3)
+					args[i+1] = parts[0] + "=" + parts[1] + "=" + filepath.Join(absent, "source-"+parts[0])
+				}
+			}
+			code, stdout, stderr := runTest(t, append([]string{"registry", "assemble"}, args...), "")
+			if code != 1 || !strings.Contains(stdout, `"`+fault+`"`) || !strings.Contains(stdout, `"FED-SOURCE-MISSING"`) {
+				t.Fatalf("exit=%d, want 1 with %s and FED-SOURCE-MISSING; stdout=%q stderr=%q", code, fault, stdout, stderr)
+			}
+		})
 	}
-	code, stdout, _ := runTest(t, append([]string{"registry", "assemble"}, args...), "")
-	if code != 1 || !strings.Contains(stdout, `"FED-MANIFEST"`) || strings.Contains(stdout, `"FED-SOURCE-MISSING"`) {
-		t.Fatalf("exit=%d, want 1 with FED-MANIFEST alone; stdout=%q", code, stdout)
+}
+
+// readContained, told not to read, opens a present file under the same rules
+// and gives it with none of its bytes; an absent one is not given.
+func TestReadContainedPresenceReadsNoBytes(t *testing.T) {
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, "registry.json"), []byte("{}"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	root, err := fssecure.OpenRoot(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer root.Close()
+	document, present, err := readContained(root, federation.Path{Path: "registry.json", MaxBytes: 16}, false)
+	if err != nil || !present || document.Data != nil || document.Oversize {
+		t.Fatalf("a present file: %+v, %v, %v; want present with no bytes", document, present, err)
+	}
+	if document, present, err = readContained(root, federation.Path{Path: "registry.json", MaxBytes: 16}, true); err != nil || !present || string(document.Data) != "{}" {
+		t.Fatalf("a present file read: %+v, %v, %v", document, present, err)
+	}
+	if _, present, err = readContained(root, federation.Path{Path: "absent.json", MaxBytes: 16}, false); err != nil || present {
+		t.Fatalf("an absent file: %v, %v", present, err)
 	}
 }

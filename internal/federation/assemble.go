@@ -28,7 +28,11 @@ type Input struct {
 
 // SourceInput is what an assembly is given for one source, by its name: the
 // commit it is read at, and the bytes of each path, by the path the manifest
-// names. Oversize marks a file read only to its bound.
+// names. Oversize marks a file read only to its bound. For a manifest step 1
+// refuses on its own bytes (SourcePaths says which), a path may be given with
+// no bytes, saying only that it is present: step 1 judges no more of it, each
+// step reports every diagnostic of its own (§4), so FED-SOURCE-MISSING stands
+// beside FED-MANIFEST or FED-REPOSITORY, and no later step runs.
 type SourceInput struct {
 	Commit string
 	Files  map[string]registry.Document
@@ -183,10 +187,6 @@ func (a *assembly) step1(in Input) bool {
 		return false
 	}
 	a.manifest = m
-	// A manifest whose form is faulty has had none of its paths read (see
-	// SourcePaths), so the presence of its paths is not judged: the assembly
-	// reports the form's faults alone.
-	formAdmitted := !a.collected.hasErrors()
 	commits := map[string]string{}
 	for _, s := range m.sources {
 		given, ok := in.Sources[s.name]
@@ -212,7 +212,7 @@ func (a *assembly) step1(in Input) bool {
 			a.collected.add("FED-REPOSITORY", Location{Document: DocumentFederation, Pointer: s.at("repository")})
 		}
 		for _, p := range s.paths {
-			if _, given := s.files[p.path]; !given && formAdmitted {
+			if _, given := s.files[p.path]; !given {
 				a.collected.add("FED-SOURCE-MISSING", Location{Document: DocumentFederation, Pointer: p.at})
 			}
 		}

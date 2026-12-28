@@ -108,7 +108,7 @@ func (a *App) graphValidateCommand() *cobra.Command {
 			"pointer sits inside another edge's fact pointer for the same node, no fact pointer is deeper than the " +
 			"documented injection depth, every node's pack is a decision id the project's jpack.json declares, and " +
 			"the edges form a directed acyclic graph. Two kinds of pack read happen, and only two: every node's " +
-			"pack is read for the Core version it declares, and a graph with a Core 0.5.0 node is refused whole " +
+			"pack is read for the Core version it declares, and a graph with a Core 0.5.0 or 0.6.0 node is refused whole " +
 			"(JPS-SURFACE-SPEC-VERSION-UNSUPPORTED, exit 2), because no graph command reads one; and each pack " +
 			"an evidence feed targets is read to check that it declares the requirement id the edge names. No " +
 			"pack is validated -- spec validate and packs validate are what report " +
@@ -378,7 +378,7 @@ func (a *App) graphExplainCommand() *cobra.Command {
 		Short: "Print one graph's evaluation plan without evaluating anything",
 		Long: "Print one graph's evaluation plan: the deterministic node order, each node's resolved pack with the " +
 			"document's own identity echoed beside the project's decision id, and every feed each node would " +
-			"receive before it runs. A graph with a Core 0.5.0 node has no plan and is refused " +
+			"receive before it runs. A graph with a Core 0.5.0 or 0.6.0 node has no plan and is refused " +
 			"(JPS-SURFACE-SPEC-VERSION-UNSUPPORTED, exit 2), as every graph command that reads node packs refuses it. " +
 			"Pack documents are otherwise read only for that identity echo -- a document that cannot " +
 			"be read is reported on its step rather than failing the plan -- and nothing is evaluated: no condition " +

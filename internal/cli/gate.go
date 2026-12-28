@@ -358,11 +358,28 @@ func (a *App) writeGateSummary(g *gate, verdict string, code, runCode int) bool 
 // temporary file's bytes are flushed before the rename and the directory after
 // it, where the platform flushes one, so a power loss leaves the old file or
 // the whole new one and not a rename without its data.
+//
+// Nothing after the rename makes it report the file unwritten: an error is
+// returned only while the old file is still in place. The directory is opened
+// for its flush before anything is written. A directory that cannot be opened
+// for it (one its owner may write and search but not read, mode 0300) is no
+// reason to refuse a write earlier versions made: the file is replaced and
+// its own bytes flushed, without the directory flush. A directory flush that
+// fails after the rename is not reported either, here or to the user: the file
+// is in place and its bytes are flushed, and the command goes on as written.
 func replaceFile(path string, data []byte) error {
 	if info, err := os.Lstat(path); err == nil && fssecure.LinkLike(info) {
 		return errors.New("the summary path is a symbolic link or junction")
 	}
-	temporary, err := os.CreateTemp(filepath.Dir(path), ".gate-summary-*")
+	dir := filepath.Dir(path)
+	directory, err := federation.OpenDirectoryForSync(dir)
+	if err != nil {
+		directory = nil
+	}
+	if directory != nil {
+		defer directory.Close()
+	}
+	temporary, err := os.CreateTemp(dir, ".gate-summary-*")
 	if err != nil {
 		return err
 	}
@@ -386,8 +403,15 @@ func replaceFile(path string, data []byte) error {
 	if err := os.Rename(name, path); err != nil {
 		return err
 	}
-	return federation.SyncDirectory(filepath.Dir(path))
+	if directory != nil {
+		_ = syncReplacedDirectory(directory)
+	}
+	return nil
 }
+
+// syncReplacedDirectory flushes the directory replaceFile renamed a file
+// into; a test replaces it to make the flush fail.
+var syncReplacedDirectory = func(directory *os.File) error { return directory.Sync() }
 
 // refusedGateSummary writes the summary of a gate whose own arguments were
 // refused, so a summary file left by an earlier run never stands for this

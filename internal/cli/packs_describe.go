@@ -37,7 +37,7 @@ func (a *App) packsDescribeCommand() *cobra.Command {
 			"envelope, whose view member is a string holding the exact bytes of the view's canonical JSON; decode " +
 			"that string, for example with jq -j .view, to get them. The same pack bytes give the same view bytes. " +
 			"The view carries the pack's id, version, specVersion, its profile when it states one, and the sha256 " +
-			"digest of the exact bytes read. For a pack under Core 0.5.0 it also lists, beside the document and not " +
+			"digest of the exact bytes read. For a pack under Core 0.5.0 or 0.6.0 it also lists, beside the document and not " +
 			"in it, each outcome's severity under annotation vocabulary 1.0.0 and the outcomes ordered by it, most " +
 			"severe first: the level where the outcome states exactly one of low, medium, high and critical, and " +
 			"none where it states no severity or a value that is not a level; no level is ever defaulted (ADR-0088). " +
@@ -50,7 +50,7 @@ func (a *App) packsDescribeCommand() *cobra.Command {
 			"holds it, compared by exact code point. It states the filter, how many outcomes and rules matched of " +
 			"how many, the position of each in the pack, and the pack's full identity, and it is not the pack: its " +
 			"JSON carries filteredViewVersion and no pack member, and --format json puts it in the envelope's " +
-			"filteredView member. Annotations exist only under Core 0.5.0; --filter on a pack under any other " +
+			"filteredView member. Annotations exist only under Core 0.5.0 and 0.6.0; --filter on a pack under any other " +
 			"specVersion is refused, as is a criterion no annotation could hold.",
 		Args: cobra.ExactArgs(1),
 		RunE: func(_ *cobra.Command, args []string) error {
@@ -106,7 +106,7 @@ func (a *App) packsDescribeCommand() *cobra.Command {
 		},
 	}
 	command.Flags().StringVar(&format, "format", format, "output format: markdown or json")
-	command.Flags().StringArrayVar(&filters, "filter", nil, "show only the outcomes and rules whose annotations match key=value; repeat to require every criterion (Core 0.5.0, EXPERIMENTAL)")
+	command.Flags().StringArrayVar(&filters, "filter", nil, "show only the outcomes and rules whose annotations match key=value; repeat to require every criterion (Core 0.5.0 and 0.6.0, EXPERIMENTAL)")
 	return command
 }
 

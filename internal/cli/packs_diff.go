@@ -30,7 +30,7 @@ func (a *App) packsDiffCommand() *cobra.Command {
 		Long: "Load two pack documents, as the public Go API's sdk.Load admits them, and report what they say differently, " +
 			"member by member: the pack's own members, and the evidence requirements, sources, outcomes, rules, exceptions " +
 			"and value sets and their entries, each added, removed or changed, keyed by id (an entry by its value), with old " +
-			"and new values for every member that changed. Annotations (Core 0.5.0) are compared by key at the pack, on each " +
+			"and new values for every member that changed. Annotations (Core 0.5.0 and 0.6.0) are compared by key at the pack, on each " +
 			"outcome and rule and on each value-set entry, with no key treated apart from any other. The order of a " +
 			"collection's members is reported apart from their content, and the order of escalation triggers, which Core " +
 			"makes a set, is never a difference; docs/building-with-packs.md says which orders are reported. Nothing is " +

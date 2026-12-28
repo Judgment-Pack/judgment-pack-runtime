@@ -222,11 +222,12 @@ func (a *App) registrySourceSignCommand() *cobra.Command {
 				return failure
 			}
 			inputs.noKnown = true
+			source := strings.SplitN(inputs.sources[0], "=", 2)[0]
+			inputs.statementOf = source
 			in, failure := a.federationInput(name, inputs, "")
 			if failure != nil {
 				return failure
 			}
-			source := strings.SplitN(inputs.sources[0], "=", 2)[0]
 			statement, report, err := federation.StatementOf(in, source)
 			var input *federation.InputError
 			switch {

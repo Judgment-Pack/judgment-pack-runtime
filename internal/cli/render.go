@@ -235,7 +235,7 @@ func (a *App) renderExampleEvaluatorNote(specVersion, evaluatorSpecVersion strin
 		fmt.Fprintf(a.out, "the evaluator admits %s: a pack made from this set needs no re-declaration\n", display.Sanitize(specVersion))
 		return
 	}
-	fmt.Fprintf(a.out, "the evaluator admits %s and 0.3.0 base: re-declare specVersion before evaluating, or use --spec-version %s\n", display.Sanitize(evaluatorSpecVersion), display.Sanitize(evaluatorSpecVersion))
+	fmt.Fprintf(a.out, "the evaluator admits %s, 0.3.0 base, 0.5.0 base and 0.6.0 base: re-declare specVersion before evaluating, or use --spec-version %s\n", display.Sanitize(evaluatorSpecVersion), display.Sanitize(evaluatorSpecVersion))
 }
 
 func (a *App) renderExample(format string, output result.Example) error {

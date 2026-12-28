@@ -154,7 +154,7 @@ func (a *App) lockEmitterInputs(name string, flags *lockEmitters, write bool) ([
 		if err != nil {
 			return readFailure("An emitter's directory could not be opened.")
 		}
-		manifest, present, err := readContained(root, federation.Path{Path: e.path, MaxBytes: emit.MaxManifestBytes})
+		manifest, present, err := readContained(root, federation.Path{Path: e.path, MaxBytes: emit.MaxManifestBytes}, true)
 		if err != nil || !present {
 			root.Close()
 			return readFailure("An emitter manifest could not be read as one bounded regular file inside its directory.")
@@ -167,7 +167,7 @@ func (a *App) lockEmitterInputs(name string, flags *lockEmitters, write bool) ([
 				return readFailure("An emitter's owned files could not be read: a link, or a path that is not a regular file or cannot be listed.")
 			}
 			for _, f := range owned {
-				file, present, err := readContained(root, federation.Path{Path: f.Path, MaxBytes: emit.MaxFileBytes})
+				file, present, err := readContained(root, federation.Path{Path: f.Path, MaxBytes: emit.MaxFileBytes}, true)
 				if err != nil || !present || file.Oversize {
 					root.Close()
 					return readFailure("An emitter's owned file could not be read as one bounded regular file inside its directory.")

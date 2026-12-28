@@ -2,10 +2,12 @@ package federation
 
 import (
 	"bytes"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -308,5 +310,48 @@ func TestRegistryMessagesAreTheReaders(t *testing.T) {
 		"owners":["team-a"],"kinds":[],"entries":[` + entries + `]}`
 	if got := message(registry.Validate([]byte(many), nil).Report, "REG-REPORT-TRUNCATED"); got != messageTruncated {
 		t.Errorf("REG-REPORT-TRUNCATED: %q", got)
+	}
+}
+
+// §4 step 1 reports every diagnostic of its own: a path whose bytes are not
+// given is FED-SOURCE-MISSING beside the manifest's own fault, FED-MANIFEST or
+// FED-REPOSITORY. The other paths are given only as present, with no bytes, as
+// a caller gives them for a manifest refused on its own bytes: step 1 judges
+// no more of them, and no later step runs on them.
+func TestStepOneReportsAPathNotGivenBesideTheManifestsFault(t *testing.T) {
+	for _, c := range []struct {
+		name  string
+		fault func(manifest map[string]any)
+		want  []string
+	}{
+		{"a form fault", func(m map[string]any) { m["unexpected"] = true },
+			[]string{"FED-SOURCE-MISSING federation /sources/0/bounds", "FED-MANIFEST federation /unexpected"}},
+		{"a repository identity with userinfo", func(m map[string]any) {
+			m["sources"].([]any)[1].(map[string]any)["repository"] = "https://user@example.invalid/scm/platform"
+		}, []string{"FED-SOURCE-MISSING federation /sources/0/bounds", "FED-REPOSITORY federation /sources/1/repository"}},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			in := twoSources(t)
+			var manifest map[string]any
+			if err := json.Unmarshal(in.Manifest.Data, &manifest); err != nil {
+				t.Fatal(err)
+			}
+			c.fault(manifest)
+			in.Manifest = registry.Document{Data: encode(t, manifest)}
+			if _, refused := SourcePaths(in.Manifest.Data, ""); !refused {
+				t.Fatal("SourcePaths does not call the manifest refused")
+			}
+			for name, s := range in.Sources {
+				for path := range s.Files {
+					s.Files[path] = registry.Document{}
+				}
+				in.Sources[name] = s
+			}
+			delete(in.Sources["billing"].Files, "registry/bounds.json")
+			out := assemble(t, in)
+			if got := found(out.Report.Diagnostics); out.Report.Valid || !slices.Equal(got, c.want) {
+				t.Fatalf("diagnostics %q, want %q", got, c.want)
+			}
+		})
 	}
 }

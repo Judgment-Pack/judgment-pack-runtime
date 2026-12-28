@@ -4,8 +4,10 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 
@@ -365,5 +367,60 @@ func TestReplaceFileLeavesOnlyTheNewFile(t *testing.T) {
 	}
 	if err := replaceFile(filepath.Join(dir, "absent", "summary.json"), []byte("x")); err == nil {
 		t.Fatal("a missing directory is an error")
+	}
+}
+
+// A summary path in a directory its owner may write and search but not read
+// (mode 0300) is written, and the run's exit code is the summary's: the
+// directory, which cannot be opened to be flushed, is no reason to refuse the
+// write, and a file on disk that says "pass" never stands beside exit 2.
+func TestGateSummaryInADirectoryThatCannotBeRead(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("Unix permission bits are not what a Windows file mode means")
+	}
+	if os.Geteuid() == 0 {
+		t.Skip("permission bits do not bind the superuser")
+	}
+	pack := gatePackFile(t)
+	facts := writeDocument(t, "facts.json", gateFacts("a"))
+	writeOnly := filepath.Join(t.TempDir(), "wo")
+	if err := os.Mkdir(writeOnly, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Chmod(writeOnly, 0o300); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.Chmod(writeOnly, 0o700) })
+	summaryPath := filepath.Join(writeOnly, "summary.json")
+	code, _, stderr := runGate(t, pack, "--facts", facts, "--require-outcome", "approved", "--gate-summary", summaryPath)
+	var summary gateSummary
+	raw, err := os.ReadFile(summaryPath)
+	if err != nil || json.Unmarshal(raw, &summary) != nil {
+		t.Fatalf("exit=%d; summary %q, %v; stderr=%s", code, raw, err, stderr)
+	}
+	if code != 0 || summary.Verdict != "pass" || summary.ExitCode != code {
+		t.Fatalf("exit=%d, summary verdict %q exit %d; want 0 and a pass that agree; stderr=%s", code, summary.Verdict, summary.ExitCode, stderr)
+	}
+}
+
+// A directory flush that fails once the file is renamed into place does not
+// make replaceFile report the file unwritten: the new bytes are there.
+func TestReplaceFileIgnoresADirectoryFlushFailureAfterTheRename(t *testing.T) {
+	flushes := 0
+	previous := syncReplacedDirectory
+	t.Cleanup(func() { syncReplacedDirectory = previous })
+	syncReplacedDirectory = func(*os.File) error {
+		flushes++
+		return errors.New("the directory flush failed")
+	}
+	path := filepath.Join(t.TempDir(), "summary.json")
+	if err := replaceFile(path, []byte("new\n")); err != nil {
+		t.Fatalf("a file renamed into place was reported unwritten: %v", err)
+	}
+	if got, err := os.ReadFile(path); err != nil || string(got) != "new\n" {
+		t.Fatalf("read %q, %v", got, err)
+	}
+	if want := map[bool]int{true: 0, false: 1}[runtime.GOOS == "windows"]; flushes != want {
+		t.Fatalf("the directory was flushed %d times, want %d", flushes, want)
 	}
 }
