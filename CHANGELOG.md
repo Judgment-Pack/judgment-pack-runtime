@@ -2,7 +2,7 @@
 
 All notable changes to tagged releases are documented here.
 
-## Unreleased
+## 0.55.0 - 2026-12-28
 
 - **Help, tool and message text names Core 0.6.0 wherever it reads as 0.5.0** (runtime issue
   498). Each text that listed the Core versions a command reads now lists `0.6.0` beside `0.5.0`:
