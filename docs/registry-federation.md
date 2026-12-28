@@ -191,7 +191,10 @@ jpack registry lock verify --lock registry.lock.json \
   (`<name>.lock`, exclusively) and waits at most five seconds for one another verifier holds;
   then it reads the record again and applies the serial rule again, writes a temporary file and
   syncs it, renames it over the record, syncs the directory, reads the record back and compares
-  it, and removes its lock file. Only then is the lock accepted.
+  it, and removes its lock file. Only then is the lock accepted. On Windows, a creation refused
+  with access denied (the lock file's delete is pending) or a sharing violation is waited on the
+  same way, within the same five seconds, and one that lasts past them is reported as a lock file
+  that could not be created.
 - A lock file that is still there after the wait is never removed by the runtime, since it cannot
   tell a crashed verifier from a slow one: the verification is `LOCK-SERIAL-STATE`, and standard
   error names the file. Remove it once no verifier is running.
