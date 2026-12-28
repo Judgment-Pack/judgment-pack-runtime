@@ -1042,7 +1042,7 @@ func (a *App) examplesCommand() *cobra.Command {
 			return nil
 		},
 	}
-	command.Flags().StringVar(&specVersion, "spec-version", specVersion, "exact JPS version whose examples to serve; defaults to "+artifacts.DraftVersion+", and the evaluator admits "+result.EvaluatorSpecVersion)
+	command.Flags().StringVar(&specVersion, "spec-version", specVersion, "exact JPS version whose examples to serve; defaults to "+artifacts.DraftVersion+", and the evaluator admits "+result.EvaluatorSpecVersion+", 0.3.0 base, 0.5.0 base and 0.6.0 base")
 	command.Flags().StringVar(&format, "format", format, "output format: human or json")
 	command.Flags().StringVar(&writeTarget, "write", writeTarget, "write the example's exact bytes to a new file or -")
 	return command
