@@ -393,12 +393,14 @@ type Path struct {
 
 // SourcePaths returns, by source name, the paths a manifest names that are
 // of their form (§3): what a caller reads at each source's commit to give an
-// assembly its bytes. A manifest that is not admitted names none; the
-// assembly reports why.
+// assembly its bytes. A manifest that is not admitted, or whose form has any
+// fault, names none, so no source file is read for a manifest the assembly
+// refuses; the assembly reports why.
 func SourcePaths(data []byte) map[string][]Path {
 	out := map[string][]Path{}
-	m := readManifest(data, &collector{})
-	if m == nil {
+	collected := &collector{}
+	m := readManifest(data, collected)
+	if m == nil || collected.hasErrors() {
 		return out
 	}
 	for _, s := range m.sources {

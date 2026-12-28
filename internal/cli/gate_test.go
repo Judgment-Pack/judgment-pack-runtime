@@ -343,3 +343,27 @@ func TestGateReadsDeclaredOutcomesExactly(t *testing.T) {
 		t.Fatal("outcomes under the member Outcomes were taken as declared")
 	}
 }
+
+// replaceFile leaves exactly the new bytes at the path and no temporary file
+// beside it. That the bytes and the directory are flushed is not observable
+// without fault injection, so it is not asserted here.
+func TestReplaceFileLeavesOnlyTheNewFile(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "summary.json")
+	for _, content := range []string{"first\n", "second\n"} {
+		if err := replaceFile(path, []byte(content)); err != nil {
+			t.Fatal(err)
+		}
+		got, err := os.ReadFile(path)
+		if err != nil || string(got) != content {
+			t.Fatalf("read %q, %v; want %q", got, err, content)
+		}
+	}
+	entries, err := os.ReadDir(dir)
+	if err != nil || len(entries) != 1 {
+		t.Fatalf("directory holds %v, %v; want only the file", entries, err)
+	}
+	if err := replaceFile(filepath.Join(dir, "absent", "summary.json"), []byte("x")); err == nil {
+		t.Fatal("a missing directory is an error")
+	}
+}

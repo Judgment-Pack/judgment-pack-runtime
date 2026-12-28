@@ -8,9 +8,10 @@ import "os"
 // other users can write is refused.
 const recordModesChecked = true
 
-// syncDirectory flushes the directory, so the rename of a record over the
-// last is durable before the lock is reported accepted.
-func syncDirectory(dir string) error {
+// SyncDirectory flushes the directory, so a rename into it is durable: the
+// rename of a record over the last before the lock is reported accepted, and
+// of a file jpack writes by a temporary file and a rename.
+func SyncDirectory(dir string) error {
 	d, err := os.Open(dir)
 	if err != nil {
 		return err
