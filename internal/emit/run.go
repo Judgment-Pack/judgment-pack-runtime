@@ -52,7 +52,10 @@ type RunResult struct {
 	EmitterDiagnostics []EmitterDiagnostic
 	// Diagnostics are the host's: EMIT-ENV-UNSET warnings, and EMIT-PROCESS
 	// or EMIT-RESPONSE when the run failed, or EMIT-INTERRUPTED when ctx was
-	// cancelled (jpack was interrupted) before the emitter finished.
+	// cancelled (jpack was interrupted) before the emitter finished. A
+	// response that does not parse, read once the emitter exited 0 and the
+	// run's kill was sent for the interrupt, is EMIT-RESPONSE and
+	// EMIT-INTERRUPTED.
 	Diagnostics []Diagnostic
 	// Started says whether the emitter's process was started. A run that
 	// fails before it (command[0] not found, no HOME) is EMIT-PROCESS too;
@@ -63,6 +66,11 @@ type RunResult struct {
 // afterWait is called once the emitter and its group have ended, before the
 // run's outcome is decided; a test replaces it to interrupt the run there.
 var afterWait = func() {}
+
+// beforeKill is called when the run's context has ended, just before the
+// kill is sent to the emitter's group; a test replaces it to have the
+// emitter exit by itself there, as it can before Wait has noticed.
+var beforeKill = func() {}
 
 // waitDelay bounds how long a run waits, once the emitter has exited or been
 // killed, for standard output and standard error to close.
@@ -213,10 +221,15 @@ func Run(ctx context.Context, m *Manifest, requestVersion string, request []byte
 	// the group. exec calls Cancel at most once, and Wait returns only after
 	// it has. It is not alone what ended the emitter: exec can call Cancel
 	// after the emitter has exited by itself, before Wait has noticed.
-	killSent := false
+	// interruptKill records, as the kill is sent, that it reached the group
+	// and was sent for the caller's interrupt, not at the time limit or the
+	// output bound.
+	killSent, interruptKill := false, false
 	cmd.Cancel = func() error {
+		beforeKill()
 		err := killProcessGroup(cmd.Process)
 		killSent = err == nil
+		interruptKill = killSent && interruptCause(runCtx)
 		return err
 	}
 	if err = cmd.Start(); err == nil {
@@ -264,6 +277,14 @@ func Run(ctx context.Context, m *Manifest, requestVersion string, request []byte
 	}
 	if len(findings) > 0 {
 		result.Diagnostics = append(result.Diagnostics, findings...)
+		if interruptKill {
+			// The emitter exited 0, and the run's own kill, sent for the
+			// interrupt, then ended what was left of its group: a response
+			// that does not parse may be one the kill cut, so the interrupt
+			// is reported with it (#478). One the emitter wrote malformed
+			// itself, in the same moment, is reported under both codes.
+			result.Diagnostics = append(result.Diagnostics, diagnostic("EMIT-INTERRUPTED", Location{Document: DocumentManifest, Pointer: "/command"}))
+		}
 		return result
 	}
 	result.Response = response

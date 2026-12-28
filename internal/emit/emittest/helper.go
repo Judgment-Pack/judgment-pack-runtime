@@ -15,6 +15,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"strconv"
 	"strings"
@@ -78,6 +79,16 @@ func Link(dir, name string) error {
 //	                   end; PIDFILE holds the emitter's pid, the child's pid
 //	                   and HOME, a line each
 //	home-writer-child  write into HOME without end
+//	cut EXIT GONE PIDFILE [whole]
+//	                   start a child (cut-member GONE [whole]) that shares standard
+//	                   output, write both pids to PIDFILE once the child has
+//	                   written the start of a response, then exit 0 once the
+//	                   FIFO EXIT, opened for reading, is closed by its writer
+//	cut-member GONE [whole]
+//	                   write the start of a response (all of an empty one
+//	                   with whole) and a byte to standard error, read
+//	                   descriptor 3 to its end (the leader's exit), open the FIFO GONE
+//	                   for writing and close it, then sleep
 //
 // For the conformance harness's checks:
 //
@@ -244,6 +255,67 @@ func Main(args []string) int {
 			_ = os.WriteFile(filepath.Join(dir, "counter"), []byte(strconv.Itoa(i)), 0o600)
 		}
 	case "sleep-child":
+		time.Sleep(time.Hour)
+		return 0
+	case "cut":
+		self, err := os.Executable()
+		if err != nil {
+			return 70
+		}
+		// The child's descriptor 3 is a pipe only this process writes: it
+		// ends when this process exits. Its standard error is a pipe this
+		// process reads: a byte there says the child has written. Its
+		// standard input is the null device, read to its end at once.
+		input, held, err := os.Pipe()
+		if err != nil {
+			return 71
+		}
+		ready, readyWriter, err := os.Pipe()
+		if err != nil {
+			return 71
+		}
+		member := []string{Switch, "cut-member", args[2]}
+		if len(args) > 4 {
+			member = append(member, args[4])
+		}
+		child := exec.Command(self, member...)
+		child.Stdout, child.Stderr, child.ExtraFiles = os.Stdout, readyWriter, []*os.File{input}
+		if err := child.Start(); err != nil {
+			return 70
+		}
+		input.Close()
+		readyWriter.Close()
+		if _, err := ready.Read(make([]byte, 1)); err != nil {
+			return 70
+		}
+		if err := os.WriteFile(args[3], []byte(fmt.Sprintf("%d %d\n", os.Getpid(), child.Process.Pid)), 0o600); err != nil {
+			return 73
+		}
+		exit, err := os.Open(args[1])
+		if err != nil {
+			return 66
+		}
+		_, _ = io.ReadAll(exit)
+		// Held open until this process exits, which closes it.
+		runtime.KeepAlive(held)
+		return 0
+	case "cut-member":
+		response := `{"emitResponseVersion":"1.0.0","files":[`
+		if len(args) > 2 && args[2] == "whole" {
+			response += `],"diagnostics":[]}`
+		}
+		if _, err := os.Stdout.Write([]byte(response)); err != nil {
+			return 74
+		}
+		if _, err := os.Stderr.Write([]byte("r")); err != nil {
+			return 74
+		}
+		_, _ = io.ReadAll(os.NewFile(3, "leader"))
+		gone, err := os.OpenFile(args[1], os.O_WRONLY, 0)
+		if err != nil {
+			return 66
+		}
+		gone.Close()
 		time.Sleep(time.Hour)
 		return 0
 	case "tz":
