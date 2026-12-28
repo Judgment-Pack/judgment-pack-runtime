@@ -290,7 +290,7 @@ func (s *RecordStore) record(registryID string, first *Record, serial int64, dig
 	if hooks.LockWait > 0 {
 		wait = hooks.LockWait
 	}
-	if problem := acquireRecordLock(lockPath, wait); problem != nil {
+	if problem := acquireRecordLock(lockPath, wait, createRecordLock); problem != nil {
 		return "", problem
 	}
 	code, problem = s.compareAndSet(registryID, first, serial, digest, floor, path, temporary, hooks)
@@ -350,12 +350,13 @@ func (s *RecordStore) compareAndSet(registryID string, first *Record, serial int
 
 // acquireRecordLock creates the lock file, waiting up to wait for one that
 // is there. A lock file is never removed here but by the verifier that
-// created it.
-func acquireRecordLock(path string, wait time.Duration) *RecordError {
+// created it. open creates the file and fails if it exists; what else counts
+// as another verifier holding or removing it is recordLockContended's.
+func acquireRecordLock(path string, wait time.Duration, open func(string) (*os.File, error)) *RecordError {
 	deadline := time.Now().Add(wait)
 	pause := 5 * time.Millisecond
 	for {
-		file, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
+		file, err := open(path)
 		if err == nil {
 			if err := file.Close(); err != nil {
 				os.Remove(path)
@@ -363,15 +364,23 @@ func acquireRecordLock(path string, wait time.Duration) *RecordError {
 			}
 			return nil
 		}
-		if !errors.Is(err, fs.ErrExist) {
+		if !recordLockContended(err) {
 			return &RecordError{Path: path, Reason: "the lock file could not be created"}
 		}
 		if !time.Now().Before(deadline) {
+			if !errors.Is(err, fs.ErrExist) {
+				return &RecordError{Path: path, Reason: "the lock file could not be created"}
+			}
 			return &RecordError{Path: path, Reason: "the lock file is held: another verifier holds it, or one that stopped left it behind, and it is never removed automatically; remove it once no verifier runs"}
 		}
 		time.Sleep(pause)
 		pause = min(2*pause, 100*time.Millisecond)
 	}
+}
+
+// createRecordLock creates the lock file, 0600, failing if it exists.
+func createRecordLock(path string) (*os.File, error) {
+	return os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
 }
 
 // writeTemporary writes and flushes the temporary file, created 0600 with
