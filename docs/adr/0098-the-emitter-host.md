@@ -379,3 +379,33 @@ where `/dev/fd` cannot be listed in full, or lists nothing above 2, it marks eve
 below the hard `RLIMIT_NOFILE` limit, at most 65536. Known limit: a descriptor above that top is
 missed, one opened before the hard limit was lowered below it, or one above 65536 where the hard
 limit is higher (unlimited on macOS).
+
+## Amendment: a response the interrupt's kill cut (2026-12-28, #478)
+
+exec can send the run's kill after the emitter has exited 0 by itself, before Wait has noticed the
+exit. The kill then reaches only what the emitter left in its group, and a member that still holds
+standard output can have written part of a response when it is killed. The run read that response
+as the emitter's own. On an earlier environment the next run's check for the interrupt added
+`EMIT-INTERRUPTED`, but on the last one the run reported `EMIT-RESPONSE` alone.
+
+The rule is now narrow. A response that does not parse is attributed to the interrupt only where
+the run itself sent that kill: the kill reached the group, and the run's first cause was the
+caller's interrupt, not the time limit or the output bound. The run records this when it sends the
+kill. It does not infer it from the context afterwards. The run then reports `EMIT-INTERRUPTED` at
+`/command` along with the response's `EMIT-RESPONSE`, which keeps its location, on every
+environment. Nothing else changes:
+
+- An emitter that exited non-zero, or was killed at its time limit, before the interrupt is still
+  `EMIT-PROCESS` alone.
+- A response that parses is still kept, and the run is refused with `EMIT-INTERRUPTED` alone
+  before its write.
+- A response that does not parse, with no interrupt, is still `EMIT-RESPONSE` alone.
+- On an earlier environment the report is the same as before.
+
+The cost is accepted: a response the emitter wrote malformed itself, in the same moment as an
+interrupt, is reported under both codes. Telling the two apart would need to know whether the
+member was still writing when the kill came, which the host cannot see.
+
+On Windows there is no group, and the kill reaches only the emitter. Terminating an emitter that
+has already exited fails, so the kill does not count as sent there, and the rule does not apply.
+Such a run keeps the outcome it had.
