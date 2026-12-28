@@ -183,6 +183,10 @@ func (a *assembly) step1(in Input) bool {
 		return false
 	}
 	a.manifest = m
+	// A manifest whose form is faulty has had none of its paths read (see
+	// SourcePaths), so the presence of its paths is not judged: the assembly
+	// reports the form's faults alone.
+	formAdmitted := !a.collected.hasErrors()
 	commits := map[string]string{}
 	for _, s := range m.sources {
 		given, ok := in.Sources[s.name]
@@ -208,7 +212,7 @@ func (a *assembly) step1(in Input) bool {
 			a.collected.add("FED-REPOSITORY", Location{Document: DocumentFederation, Pointer: s.at("repository")})
 		}
 		for _, p := range s.paths {
-			if _, given := s.files[p.path]; !given {
+			if _, given := s.files[p.path]; !given && formAdmitted {
 				a.collected.add("FED-SOURCE-MISSING", Location{Document: DocumentFederation, Pointer: p.at})
 			}
 		}
